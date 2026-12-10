@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail de la consultation')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('consultations')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Consultation fournisseurs', 'Collecte et comparaison des pro-formas')}"></header>
+
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <a th:href="@{/consultations}" class="back-link">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Retour aux consultations
+            </a>
+
+            <section class="card detail-head">
+                <div class="detail-identity">
+                    <div>
+                        <p class="eyebrow">Consultation fournisseurs</p>
+                        <div class="detail-title">
+                            <h2 th:text="${consultation.numero}">CF-2026-0001</h2>
+                            <span class="badge badge--lg" th:classappend="${consultation.statut.badgeClass}"
+                                  th:text="${consultation.statut.libelle}">Ouverte</span>
+                        </div>
+                        <p class="detail-sub"
+                           th:text="${'Ouverte le ' + consultation.dateCreationFormatee + ' par ' + consultation.acheteur.nom}">
+                            Ouverte le 07/12/2026 par Rasoa
+                        </p>
+                    </div>
+                </div>
+
+                <div class="detail-actions">
+                    <a th:href="@{/demandes-achat/{id}(id=${consultation.demandeAchat.id})}"
+                       class="btn btn--ghost">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M7 3.8h7l4 4v12.4H7V3.8Z" stroke="currentColor" stroke-width="1.6"/>
+                            <path d="M14 3.8v4.4h4M9.5 12h5M9.5 15.5h5" stroke="currentColor" stroke-width="1.6"/>
+                        </svg>
+                        Voir la demande
+                    </a>
+                    <a th:if="${peutGerer}" th:href="@{/consultations/{id}/modifier(id=${consultation.id})}"
+                       class="btn btn--secondary">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="m14.5 5.5 4 4M5 19l1-4.5L15.8 4.7a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L9.5 18 5 19Z"
+                                  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Modifier
+                    </a>
+                </div>
+            </section>
+
+            <div th:if="${consultation.ouverte}" class="banner banner--info">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
+                        <path d="M12 11v5M12 7.8v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Consultation ouverte</strong>
+                    <p th:text="${'Les offres sont attendues jusqu’au ' + consultation.dateLimiteFormatee
+                        + ' (' + consultation.echeanceLibelle + '). '
+                        + nombreReponses + ' devis reçu(s) sur ' + nombreFournisseurs
+                        + ' fournisseur(s) sollicité(s).'}">
+                        Les offres sont attendues.
+                    </p>
+                </div>
+            </div>
+
+            <div th:if="${consultation.cloturee}" class="banner banner--success">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Consultation clôturée</strong>
+                    <p th:if="${consultation.proformaRetenue != null}"
+                       th:text="${'Offre retenue : ' + consultation.proformaRetenue.fournisseur.raisonSociale
+                           + ' — ' + #numbers.formatDecimal(proformaParFournisseur[consultation.proformaRetenue.fournisseur.id].totalHt, 1, 'WHITESPACE', 0, 'COMMA')
+                           + ' Ar HT.'}">
+                        Offre retenue.
+                    </p>
+                    <span class="banner-meta"
+                          th:text="${'Clôturée le ' + consultation.dateClotureFormatee
+                              + (consultation.cloturePar != null ? ' par ' + consultation.cloturePar.nom : '')}">
+                        Clôture
+                    </span>
+                </div>
+            </div>
+
+            <div th:if="${consultation.annulee}" class="banner banner--danger">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 8v5M12 16.5v.1M10.3 4.7 3.4 17a1.8 1.8 0 0 0 1.5 2.7h14.2a1.8 1.8 0 0 0 1.5-2.7L13.7 4.7a2 2 0 0 0-3.4 0Z"
+                              stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Consultation annulée</strong>
+                    <p th:text="${consultation.commentaireDecision}">Motif de l’annulation.</p>
+                    <span class="banner-meta"
+                          th:text="${'Annulée le ' + consultation.dateClotureFormatee
+                              + (consultation.cloturePar != null ? ' par ' + consultation.cloturePar.nom : '')}">
+                        Annulation
+                    </span>
+                </div>
+            </div>
+
+            <div class="detail-grid">
+                <div class="detail-main">
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Demande d’achat</h3>
+                                <p th:text="${consultation.demandeAchat.numero + ' — ' + consultation.demandeAchat.centreCout.libelle}">
+                                    DA-2026-0001 — Achat farine
+                                </p>
+                            </div>
+                            <span class="badge badge--neutral"
+                                  th:text="${#numbers.formatDecimal(consultation.demandeAchat.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar HT estimés'}">
+                                250 000 Ar HT estimés
+                            </span>
+                        </div>
+
+                        <dl class="info-grid">
+                            <div>
+                                <dt>Demandeur</dt>
+                                <dd>
+                                    <div class="person-cell">
+                                        <span class="avatar avatar--sm"
+                                              th:text="${#strings.substring(consultation.demandeAchat.demandeur.nom, 0, 1)}">R</span>
+                                        <span>
+                                            <strong th:text="${consultation.demandeAchat.demandeur.nom}">Rakoto</strong>
+                                            <small th:text="${consultation.demandeAchat.demandeur.matricule}">U-DEM</small>
+                                        </span>
+                                    </div>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Centre de coût</dt>
+                                <dd>
+                                    <strong th:text="${consultation.demandeAchat.centreCout.code}">CC-FARINE</strong>
+                                    <small th:text="${consultation.demandeAchat.centreCout.libelle}">Achat farine</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Date souhaitée</dt>
+                                <dd th:text="${consultation.demandeAchat.dateSouhaiteeFormatee}">07/12/2026</dd>
+                            </div>
+                            <div>
+                                <dt>Critère de décision</dt>
+                                <dd>
+                                    <strong th:text="${consultation.critereDecision.libelle}">Score global</strong>
+                                    <small th:text="${consultation.critereDecision.description}">Prix, délai et qualité.</small>
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <div class="justification-block">
+                            <span>Justification du besoin</span>
+                            <p th:text="${consultation.demandeAchat.justification}">Justification.</p>
+                        </div>
+
+                        <div class="justification-block" th:if="${consultation.commentaire != null}">
+                            <span>Contexte de la consultation</span>
+                            <p th:text="${consultation.commentaire}">Contexte.</p>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                <tr>
+                                    <th>Article demandé</th>
+                                    <th class="is-right">Quantité</th>
+                                    <th class="is-right">PU estimé HT</th>
+                                    <th class="is-right">Montant HT</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="ligne : ${consultation.demandeAchat.lignes}">
+                                    <td>
+                                        <strong th:text="${ligne.article.reference}">FARINE-T55-50</strong>
+                                        <span class="table-sub" th:text="${ligne.article.designation}">Sac de farine T55</span>
+                                    </td>
+                                    <td class="is-right"
+                                        th:text="${#numbers.formatDecimal(ligne.quantiteDemandee, 1, 'WHITESPACE', 2, 'COMMA') + ' ' + ligne.article.uniteMesure}">
+                                        10 SAC
+                                    </td>
+                                    <td class="is-right amount"
+                                        th:text="${#numbers.formatDecimal(ligne.prixEstimeUnitaire, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                        10 000 Ar
+                                    </td>
+                                    <td class="is-right amount"
+                                        th:text="${#numbers.formatDecimal(ligne.montantHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                        100 000 Ar
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Fournisseurs sollicités</h3>
+                                <p th:text="${nombreReponses + ' devis reçu(s) sur '
+                                    + nombreFournisseurs + ' fournisseur(s).'}">
+                                    0 devis reçu(s).
+                                </p>
+                            </div>
+                            <span class="badge badge--pending"
+                                  th:text="${tauxReponse + ' % de réponse'}">50 % de réponse</span>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                <tr>
+                                    <th>Fournisseur</th>
+                                    <th>Conditions</th>
+                                    <th>Sollicitation</th>
+                                    <th>Pro-forma</th>
+                                    <th class="is-right">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="s : ${sollicitations}"
+                                    th:with="proforma=${proformaParFournisseur[s.fournisseur.id]}">
+                                    <td>
+                                        <strong th:text="${s.fournisseur.raisonSociale}">Minoterie Centrale</strong>
+                                        <span class="table-sub"
+                                              th:text="${s.fournisseur.code + ' · sollicité le ' + s.dateSollicitationFormatee}">
+                                            FRS-MINOT
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span th:text="${s.fournisseur.conditionsPaiement != null
+                                            ? s.fournisseur.conditionsPaiement : '—'}">30 jours fin de mois</span>
+                                        <span class="table-sub"
+                                              th:text="${'Délai indicatif : ' + (s.fournisseur.delaiLivraisonJours != null
+                                                ? s.fournisseur.delaiLivraisonJours + ' jour(s)' : '—')}">
+                                            Délai indicatif
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge" th:classappend="${s.statut.badgeClass}"
+                                              th:text="${s.statut.libelle}">Sollicité</span>
+                                        <form th:if="${peutGerer and proforma == null and !s.repondu}"
+                                              th:action="@{/consultations/{id}/fournisseurs/{sid}/statut(id=${consultation.id}, sid=${s.id})}"
+                                              method="post" class="inline-status-form">
+                                            <select name="statut" aria-label="Statut de la sollicitation">
+                                                <option value="SOLLICITE"
+                                                        th:selected="${s.statut.name() == 'SOLLICITE'}">En attente</option>
+                                                <option value="SANS_REPONSE"
+                                                        th:selected="${s.statut.name() == 'SANS_REPONSE'}">Sans réponse</option>
+                                                <option value="REFUSE"
+                                                        th:selected="${s.statut.name() == 'REFUSE'}">Refusé</option>
+                                            </select>
+                                            <button type="submit" class="icon-btn" title="Mettre à jour le statut">
+                                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                    <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="2"
+                                                          stroke-linecap="round" stroke-linejoin="round"/>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <div th:if="${proforma != null}">
+                                            <strong th:text="${proforma.numeroProforma}">PF-2026-12</strong>
+                                            <span class="table-sub"
+                                                  th:text="${#numbers.formatDecimal(proforma.totalHt, 1, 'WHITESPACE', 0, 'COMMA')
+                                                      + ' Ar HT · ' + proforma.delaiAffiche}">
+                                                250 000 Ar HT · 5 jours
+                                            </span>
+                                            <span class="table-sub"
+                                                  th:text="${'Qualité : ' + proforma.etoiles + ' (' + proforma.noteAffichee + ')'}">
+                                                Qualité
+                                            </span>
+                                            <span class="badge badge--approved" th:if="${proforma.retenue}">Offre retenue</span>
+                                        </div>
+                                        <span th:if="${proforma == null}" class="muted">Aucun devis enregistré</span>
+                                    </td>
+                                    <td class="is-right">
+                                        <div class="row-actions">
+                                            <a th:if="${peutGerer}" th:href="@{/consultations/{id}/proformas/{fid}(id=${consultation.id}, fid=${s.fournisseur.id})}"
+                                               class="btn btn--ghost btn--sm">
+                                                <span th:text="${proforma != null} ? 'Modifier' : 'Saisir'">Saisir</span>
+                                            </a>
+                                            <form th:if="${peutGerer and proforma != null}"
+                                                  th:action="@{/consultations/{id}/proformas/{pid}/supprimer(id=${consultation.id}, pid=${proforma.id})}"
+                                                  method="post"
+                                                  data-confirm="Supprimer cette pro-forma ? Le fournisseur repassera en attente de réponse.">
+                                                <button type="submit" class="icon-btn icon-btn--danger"
+                                                        title="Supprimer la pro-forma">
+                                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                        <path d="M5 7h14M9 7V4.8h6V7M7.5 7l.8 12.2h7.4L16.5 7M10 10.5v5.5M14 10.5v5.5"
+                                                              stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                            <span th:if="${!peutGerer and proforma == null}" class="muted">—</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card" th:if="${comparaison.avecOffres}">
+                        <div class="card-head">
+                            <div>
+                                <h3>Comparaison des offres</h3>
+                                <p th:text="${comparaison.nombreOffres + ' offre(s) classée(s) selon le critère '
+                                    + consultation.critereDecision.libelle + '.'}">
+                                    Comparaison.
+                                </p>
+                            </div>
+                            <span class="badge badge--info"
+                                  th:text="${'Estimation : ' + #numbers.formatDecimal(comparaison.totalEstimeHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar HT'}">
+                                Estimation
+                            </span>
+                        </div>
+
+                        <div class="comparison-metrics">
+                            <div class="metric">
+                                <span>Total estimé</span>
+                                <strong th:text="${#numbers.formatDecimal(comparaison.totalEstimeHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                    0 Ar
+                                </strong>
+                            </div>
+                            <div class="metric">
+                                <span>Meilleure offre</span>
+                                <strong th:text="${comparaison.meilleurTotalHt != null
+                                    ? #numbers.formatDecimal(comparaison.meilleurTotalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'
+                                    : '—'}">0 Ar</strong>
+                            </div>
+                            <div class="metric"
+                                 th:if="${comparaison.ecartMeilleureOffre != null}"
+                                 th:classappend="${comparaison.ecartMeilleureOffre.signum() >= 0} ? 'metric--positive' : 'metric--negative'">
+                                <span th:text="${comparaison.ecartMeilleureOffre.signum() >= 0} ? 'Économie' : 'Surcoût'">Écart</span>
+                                <strong th:text="${#numbers.formatDecimal(comparaison.ecartMeilleureOffre.abs(), 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                    0 Ar
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="offer-list">
+                            <article class="offer-card" th:each="offre : ${comparaison.offres}"
+                                     th:classappend="${offre.recommandee} ? 'is-recommended' : ''">
+                                <div class="offer-head">
+                                    <span class="offer-rank" th:text="${'#' + offre.rang}">#1</span>
+                                    <div class="offer-identity">
+                                        <strong th:text="${offre.proforma.fournisseur.raisonSociale}">Minoterie Centrale</strong>
+                                        <span th:text="${offre.proforma.numeroProforma + ' · reçue le ' + offre.proforma.dateReceptionFormatee}">
+                                            PF-2026-12
+                                        </span>
+                                    </div>
+                                    <div class="offer-badges">
+                                        <span class="badge badge--info" th:if="${offre.recommandee}">Recommandée</span>
+                                        <span class="badge badge--neutral" th:if="${offre.meilleurPrix}">Meilleur prix</span>
+                                        <span class="badge badge--pending" th:if="${offre.meilleurDelai}">Meilleur délai</span>
+                                        <span class="badge badge--approved" th:if="${offre.meilleureQualite}">Meilleure qualité</span>
+                                    </div>
+                                </div>
+
+                                <div class="offer-grid">
+                                    <div>
+                                        <span class="offer-label">Total HT</span>
+                                        <strong th:text="${#numbers.formatDecimal(offre.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                            0 Ar
+                                        </strong>
+                                        <small th:classappend="${offre.ecartPositif} ? 'text-danger' : 'text-success'"
+                                               th:text="${(offre.ecartPositif ? '+' : '')
+                                                   + #numbers.formatDecimal(offre.ecartEstimation, 1, 'WHITESPACE', 0, 'COMMA')
+                                                   + ' Ar vs estimation'}">
+                                            Écart
+                                        </small>
+                                    </div>
+                                    <div>
+                                        <span class="offer-label">Délai annoncé</span>
+                                        <strong th:text="${offre.proforma.delaiAffiche}">5 jours</strong>
+                                        <small th:text="${offre.proforma.conditions != null
+                                            ? offre.proforma.conditions : 'Conditions non précisées'}">Conditions</small>
+                                    </div>
+                                    <div>
+                                        <span class="offer-label">Qualité</span>
+                                        <strong th:text="${offre.proforma.etoiles}">★★★★☆</strong>
+                                        <small th:text="${offre.proforma.noteAffichee}">4,0 / 5</small>
+                                    </div>
+                                    <div>
+                                        <span class="offer-label">Score global</span>
+                                        <strong th:text="${#numbers.formatDecimal(offre.score, 1, 'WHITESPACE', 1, 'COMMA') + ' / 100'}">
+                                            82,5 / 100
+                                        </strong>
+                                        <small>Prix 50 % · Délai 30 % · Qualité 20 %</small>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <section class="card" th:if="${comparaison.avecOffres}">
+                        <div class="card-head">
+                            <div>
+                                <h3>Détail article par article</h3>
+                                <p>Le meilleur prix unitaire de chaque ligne est mis en évidence.</p>
+                            </div>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="data-table comparison-table">
+                                <thead>
+                                <tr>
+                                    <th>Article</th>
+                                    <th class="is-right">Qté</th>
+                                    <th class="is-right">PU estimé</th>
+                                    <th class="is-right" th:each="offre : ${comparaison.offres}">
+                                        <span th:text="${offre.proforma.fournisseur.raisonSociale}">Fournisseur</span>
+                                        <span class="table-sub" th:text="${'#' + offre.rang}">#1</span>
+                                    </th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="article : ${comparaison.articles}">
+                                    <td>
+                                        <strong th:text="${article.article.reference}">FARINE-T55-50</strong>
+                                        <span class="table-sub" th:text="${article.article.designation}">Sac de farine</span>
+                                    </td>
+                                    <td class="is-right"
+                                        th:text="${#numbers.formatDecimal(article.quantite, 1, 'WHITESPACE', 2, 'COMMA')}">10</td>
+                                    <td class="is-right amount"
+                                        th:text="${#numbers.formatDecimal(article.prixEstime, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                        10 000 Ar
+                                    </td>
+                                    <td class="is-right amount" th:each="offre : ${comparaison.offres}"
+                                        th:with="cellule=${article.cellules[offre.proforma.id]}"
+                                        th:classappend="${cellule != null and cellule.meilleurPrix} ? 'is-best' : ''">
+                                        <div th:if="${cellule != null and cellule.prixUnitaireHt != null}">
+                                            <strong th:text="${#numbers.formatDecimal(cellule.prixUnitaireHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                                9 500 Ar
+                                            </strong>
+                                            <span class="table-sub"
+                                                  th:text="${#numbers.formatDecimal(cellule.montantHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar HT'}">
+                                                95 000 Ar HT
+                                            </span>
+                                        </div>
+                                        <span th:if="${cellule == null or cellule.prixUnitaireHt == null}" class="muted">—</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                                <tfoot>
+                                <tr class="table-total-row">
+                                    <td colspan="3" class="is-right">Total HT</td>
+                                    <td class="is-right amount" th:each="offre : ${comparaison.offres}"
+                                        th:classappend="${offre.meilleurPrix} ? 'is-best' : ''"
+                                        th:text="${#numbers.formatDecimal(offre.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                        0 Ar
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" class="is-right">Total TTC</td>
+                                    <td class="is-right amount" th:each="offre : ${comparaison.offres}"
+                                        th:text="${#numbers.formatDecimal(offre.totalTtc, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                        0 Ar
+                                    </td>
+                                </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card decision-card" th:if="${peutCloturer}">
+                        <div class="card-head">
+                            <div>
+                                <h3>Clôturer la consultation</h3>
+                                <p>Retenez une seule offre : elle servira de base au bon de commande.</p>
+                            </div>
+                            <span class="badge badge--info">Décision attendue</span>
+                        </div>
+
+                        <form th:action="@{/consultations/{id}/cloturer(id=${consultation.id})}" method="post"
+                              data-confirm="Clôturer la consultation avec l’offre sélectionnée ? Cette action est définitive.">
+                            <div class="retained-options">
+                                <label class="retained-option" th:each="offre : ${comparaison.offres}">
+                                    <input type="radio" name="proformaId" th:value="${offre.proforma.id}" required>
+                                    <span class="retained-option-body">
+                                        <span class="retained-option-head">
+                                            <strong th:text="${'#' + offre.rang + ' · ' + offre.proforma.fournisseur.raisonSociale}">
+                                                #1 · Minoterie
+                                            </strong>
+                                            <span class="badge badge--info" th:if="${offre.recommandee}">Recommandée</span>
+                                        </span>
+                                        <span class="retained-option-meta">
+                                            <span th:text="${#numbers.formatDecimal(offre.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar HT'}">
+                                                0 Ar HT
+                                            </span>
+                                            <span th:text="${offre.proforma.delaiAffiche}">5 jours</span>
+                                            <span th:text="${'Qualité ' + offre.proforma.noteAffichee}">Qualité 4,0 / 5</span>
+                                        </span>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <label class="field">
+                                <span>Motif du choix <em>*</em></span>
+                                <textarea name="commentaireDecision" rows="3" required
+                                          placeholder="Expliquez pourquoi cette offre est retenue : prix, délai, qualité, conditions…"></textarea>
+                            </label>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn--primary btn--lg">
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="2"
+                                              stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    Clôturer et retenir cette offre
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <div th:if="${peutGerer and !peutCloturer}" class="banner banner--warning">
+                        <div class="banner-icon">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
+                                <path d="M12 11v5M12 7.8v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <strong>Comparaison incomplète</strong>
+                            <p>Au moins deux pro-formas doivent être enregistrées pour clôturer la consultation
+                                et retenir une offre.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="detail-side">
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Suivi de la consultation</h3>
+                                <p>Échéance et participation.</p>
+                            </div>
+                        </div>
+
+                        <dl class="follow-list">
+                            <div>
+                                <dt>Statut</dt>
+                                <dd>
+                                    <span class="badge" th:classappend="${consultation.statut.badgeClass}"
+                                          th:text="${consultation.statut.libelle}">Ouverte</span>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Critère</dt>
+                                <dd th:text="${consultation.critereDecision.libelle}">Score global</dd>
+                            </div>
+                            <div>
+                                <dt>Date limite</dt>
+                                <dd th:text="${consultation.dateLimiteFormatee}">07/12/2026</dd>
+                            </div>
+                            <div>
+                                <dt>Réponses</dt>
+                                <dd th:text="${nombreReponses + ' / ' + nombreFournisseurs
+                                    + ' (' + tauxReponse + ' %)'}">1 / 4 (25 %)</dd>
+                            </div>
+                            <div>
+                                <dt>Acheteur</dt>
+                                <dd th:text="${consultation.acheteur.nom}">Rasoa</dd>
+                            </div>
+                            <div>
+                                <dt>Création</dt>
+                                <dd th:text="${consultation.dateCreationFormatee}">07/12/2026 10:00</dd>
+                            </div>
+                            <div th:if="${consultation.cloturee or consultation.annulee}">
+                                <dt>Clôture</dt>
+                                <dd th:text="${consultation.dateClotureFormatee}">—</dd>
+                            </div>
+                        </dl>
+
+                        <div class="budget-box budget-box--light"
+                             th:if="${consultation.cloturee and consultation.proformaRetenue != null}">
+                            <div class="budget-box-head">
+                                <span>Offre retenue</span>
+                                <strong th:text="${consultation.proformaRetenue.fournisseur.raisonSociale}">Minoterie</strong>
+                            </div>
+                            <p class="budget-state"
+                               th:text="${#numbers.formatDecimal(proformaParFournisseur[consultation.proformaRetenue.fournisseur.id].totalHt, 1, 'WHITESPACE', 0, 'COMMA')
+                                   + ' Ar HT · ' + consultation.proformaRetenue.delaiAffiche}">
+                                250 000 Ar HT
+                            </p>
+                            <p class="budget-state" th:if="${consultation.commentaireDecision != null}"
+                               th:text="${consultation.commentaireDecision}">Motif</p>
+                        </div>
+                    </section>
+
+                    <section class="card info-card" th:if="${peutGerer}">
+                        <h3>Annuler la consultation</h3>
+                        <p class="info-card-text">
+                            L’annulation met fin à la collecte. Les pro-formas déjà reçues restent consultables
+                            dans l’historique.
+                        </p>
+                        <form th:action="@{/consultations/{id}/annuler(id=${consultation.id})}" method="post"
+                              class="cancel-form"
+                              data-confirm="Annuler définitivement cette consultation ?">
+                            <label class="field">
+                                <span>Motif d’annulation <em>*</em></span>
+                                <textarea name="motif" rows="2" required
+                                          placeholder="Ex. Besoin revu à la baisse, consultation relancée…"></textarea>
+                            </label>
+                            <button type="submit" class="btn btn--danger-ghost btn--sm">Annuler la consultation</button>
+                        </form>
+                    </section>
+
+                    <section class="card info-card info-card--muted">
+                        <h3>Bon à savoir</h3>
+                        <p>Une seule consultation peut être ouverte par demande d’achat. Une fois clôturée,
+                            l’offre retenue devient l’unique pro-forma retenue pour cette demande.</p>
+                    </section>
+                </aside>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/consultation.js}"></script>
+</body>
+</html>

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Approbations')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('approbations')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Approbations', 'Circuit de validation par seuils de montant')}"></header>
+
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Workflow</p>
+                    <h2>Approbations</h2>
+                    <p class="page-head-sub">
+                        Suivez les demandes soumises et traitez les étapes qui vous sont attribuées.
+                    </p>
+                </div>
+                <div class="detail-actions">
+                    <a th:if="${peutConfigurer}" th:href="@{/approbations/regles}"
+                       class="btn btn--secondary">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4"
+                                  stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                        </svg>
+                        Configurer les seuils
+                    </a>
+                    <a th:href="@{/demandes-achat}" class="btn btn--ghost">Voir les demandes</a>
+                </div>
+            </div>
+
+            <section class="stats-grid" aria-label="Indicateurs des approbations">
+                <a href="#demandes-en-validation" class="stat-card stat-card--pending">
+                    <span class="stat-label">En validation</span>
+                    <strong class="stat-value" th:text="${demandes.size()}">0</strong>
+                    <span class="stat-caption">demandes soumises au circuit</span>
+                </a>
+                <a href="#ma-file" class="stat-card stat-card--total">
+                    <span class="stat-label">À traiter par vous</span>
+                    <strong class="stat-value" th:text="${actionsAttendues.size()}">0</strong>
+                    <span class="stat-caption">étapes en attente de votre décision</span>
+                </a>
+                <a href="#demandes-en-validation" class="stat-card stat-card--draft">
+                    <span class="stat-label">Budgets à vérifier</span>
+                    <strong class="stat-value" th:text="${nombreBudgetsAVerifier}">0</strong>
+                    <span class="stat-caption">contrôle Finance préalable</span>
+                </a>
+                <a th:href="@{/demandes-achat(statut='APPROUVE')}" class="stat-card stat-card--approved">
+                    <span class="stat-label">Approuvées</span>
+                    <strong class="stat-value" th:text="${statistiques.approuvees}">0</strong>
+                    <span class="stat-caption">circuit de validation terminé</span>
+                </a>
+                <a th:href="@{/demandes-achat(statut='REJETE')}" class="stat-card stat-card--rejected">
+                    <span class="stat-label">Rejetées</span>
+                    <strong class="stat-value" th:text="${statistiques.rejetees}">0</strong>
+                    <span class="stat-caption">motif conservé dans l’historique</span>
+                </a>
+            </section>
+
+            <div class="banner banner--info" th:if="${actionsAttendues.isEmpty()}">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
+                        <path d="M12 11v5M12 7.8v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Aucune action n’est attendue de votre part pour le moment</strong>
+                    <p>
+                        Seuls les utilisateurs du rôle attendu peuvent décider, et jamais le créateur
+                        de la demande. Les demandes en cours restent visibles ci-dessous.
+                    </p>
+                </div>
+            </div>
+
+            <section class="card table-card" id="ma-file" th:if="${!actionsAttendues.isEmpty()}">
+                <div class="card-head">
+                    <div>
+                        <h3>Votre file d’attente</h3>
+                        <p>Étapes que vous pouvez approuver ou rejeter dès maintenant.</p>
+                    </div>
+                    <span class="badge badge--pending"
+                          th:text="${actionsAttendues.size() + ' action(s)'}">1 action(s)</span>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Demande</th>
+                            <th>Demandeur</th>
+                            <th class="is-right">Montant HT</th>
+                            <th>Étape courante</th>
+                            <th>Budget</th>
+                            <th class="is-right">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="vue : ${actionsAttendues}">
+                            <td>
+                                <a th:href="@{/demandes-achat/{id}(id=${vue.demande.id})}"
+                                   class="table-link" th:text="${vue.demande.numero}">DA-2026-0001</a>
+                                <span class="table-sub" th:text="${'soumise le ' + vue.demande.dateSoumissionFormatee}"></span>
+                            </td>
+                            <td>
+                                <div class="person-cell">
+                                    <span class="avatar avatar--sm"
+                                          th:text="${#strings.substring(vue.demande.demandeur.nom, 0, 1)}">R</span>
+                                    <span>
+                                        <strong th:text="${vue.demande.demandeur.nom}">Rakoto</strong>
+                                        <small class="table-sub" th:text="${vue.demande.demandeur.matricule}">U-DEM</small>
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="is-right amount"
+                                th:text="${#numbers.formatDecimal(vue.demande.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                0 Ar
+                            </td>
+                            <td>
+                                <span class="badge badge--info" th:text="${vue.etapeLibelle}">Finance — niveau 1</span>
+                                <span class="table-sub"
+                                      th:text="${vue.etapesValidees + ' / ' + vue.etapesTotal + ' étape(s) validée(s)'}">
+                                    0 / 1 étape(s) validée(s)
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${vue.demande.budgetVerifie} ? 'badge--approved' : 'badge--warn'"
+                                      th:text="${vue.demande.budgetVerifie ? 'Vérifié' : 'À vérifier'}">Vérifié</span>
+                            </td>
+                            <td class="is-right">
+                                <div class="row-actions">
+                                    <form th:if="${estFinance and vue.budgetAVerifier}"
+                                          th:action="@{/demandes-achat/{id}/verifier-budget(id=${vue.demande.id})}"
+                                          method="post" class="inline-action">
+                                        <button type="submit" class="btn btn--secondary btn--sm">
+                                            Vérifier le budget
+                                        </button>
+                                    </form>
+                                    <a th:if="${vue.actionnable}"
+                                       th:href="@{/demandes-achat/{id}(id=${vue.demande.id})}"
+                                       class="btn btn--primary btn--sm">Traiter</a>
+                                    <a th:if="${!vue.actionnable}"
+                                       th:href="@{/demandes-achat/{id}(id=${vue.demande.id})}"
+                                       class="btn btn--ghost btn--sm">Examiner</a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card table-card" id="demandes-en-validation" th:if="${!demandes.isEmpty()}">
+                <div class="card-head">
+                    <div>
+                        <h3>Demandes en validation</h3>
+                        <p>Position dans le circuit, étape courante et état du contrôle budgétaire.</p>
+                    </div>
+                    <span class="badge badge--neutral"
+                          th:text="${demandes.size() + ' demande(s)'}">1 demande(s)</span>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Demande</th>
+                            <th>Demandeur</th>
+                            <th>Centre de coût</th>
+                            <th class="is-right">Montant HT</th>
+                            <th>Étape courante</th>
+                            <th>Avancement</th>
+                            <th>Budget</th>
+                            <th class="is-right">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="vue : ${demandes}">
+                            <td>
+                                <a th:href="@{/demandes-achat/{id}(id=${vue.demande.id})}"
+                                   class="table-link" th:text="${vue.demande.numero}">DA-2026-0001</a>
+                                <span class="table-sub" th:text="${'soumise le ' + vue.demande.dateSoumissionFormatee}"></span>
+                            </td>
+                            <td>
+                                <div class="person-cell">
+                                    <span class="avatar avatar--sm"
+                                          th:text="${#strings.substring(vue.demande.demandeur.nom, 0, 1)}">R</span>
+                                    <span th:text="${vue.demande.demandeur.nom}">Rakoto</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span th:text="${vue.demande.centreCout.code}">CC-FARINE</span>
+                                <span class="table-sub" th:text="${vue.demande.centreCout.libelle}">Achat farine</span>
+                            </td>
+                            <td class="is-right amount"
+                                th:text="${#numbers.formatDecimal(vue.demande.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                0 Ar
+                            </td>
+                            <td>
+                                <span class="badge badge--info" th:text="${vue.etapeLibelle}">Finance — niveau 1</span>
+                                <span class="table-sub" th:if="${vue.createur}">Vous êtes le créateur</span>
+                            </td>
+                            <td>
+                                <span class="badge badge--neutral"
+                                      th:text="${vue.etapesValidees + ' / ' + vue.etapesTotal}">0 / 1</span>
+                                <span class="table-sub" th:text="${vue.progression + ' % validé'}">0 % validé</span>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${vue.demande.budgetVerifie} ? 'badge--approved' : 'badge--warn'"
+                                      th:text="${vue.demande.budgetVerifie ? 'Vérifié' : 'À vérifier'}">Vérifié</span>
+                            </td>
+                            <td class="is-right">
+                                <div class="row-actions">
+                                    <form th:if="${estFinance and vue.budgetAVerifier}"
+                                          th:action="@{/demandes-achat/{id}/verifier-budget(id=${vue.demande.id})}"
+                                          method="post" class="inline-action">
+                                        <button type="submit" class="btn btn--secondary btn--sm">
+                                            Vérifier le budget
+                                        </button>
+                                    </form>
+                                    <a th:if="${vue.actionnable}"
+                                       th:href="@{/demandes-achat/{id}(id=${vue.demande.id})}"
+                                       class="btn btn--primary btn--sm">Traiter</a>
+                                    <a th:if="${!vue.actionnable}"
+                                       th:href="@{/demandes-achat/{id}(id=${vue.demande.id})}"
+                                       class="btn btn--ghost btn--sm">Ouvrir</a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span>Le créateur d’une demande ne peut jamais approuver ni rejeter sa propre demande.</span>
+                </div>
+            </section>
+
+            <section class="card empty-state" th:if="${demandes.isEmpty()}">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="1.8"
+                              stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <h3>Aucune demande en attente de validation</h3>
+                <p>Les demandes soumises par les équipes apparaîtront ici avec l’étape et le rôle attendus.</p>
+                <a th:href="@{/demandes-achat}" class="btn btn--secondary">Consulter les demandes</a>
+            </section>
+
+            <section class="card" id="seuils">
+                <div class="card-head">
+                    <div>
+                        <h3>Seuils d’approbation</h3>
+                        <p>Circuit applicable aux demandes d’achat, selon le total HT de la demande.</p>
+                    </div>
+                    <a th:if="${peutConfigurer}" th:href="@{/approbations/regles}"
+                       class="btn btn--secondary btn--sm">Modifier les seuils</a>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table data-table--compact">
+                        <thead>
+                        <tr>
+                            <th>Niveau</th>
+                            <th>Tranche de montant</th>
+                            <th>Rôle attendu</th>
+                            <th>Enchaînement</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="regle : ${regles}">
+                            <td>
+                                <span class="badge badge--info" th:text="${'N' + regle.niveau}">N1</span>
+                            </td>
+                            <td th:text="${regle.trancheLibelle}">Jusqu’à 1 000 000 Ar</td>
+                            <td th:text="${regle.roleApprobateur.libelle}">Finance</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${regle.cumulatif} ? 'badge--approved' : 'badge--neutral'"
+                                      th:text="${regle.cumulatif ? 'Cumulatif' : 'Niveau seul'}">Cumulatif</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="banner banner--info" style="margin: 16px 0 0;">
+                    <div class="banner-icon">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 6v12M8 9h6.5a2.5 2.5 0 0 1 0 5H9"
+                                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <strong>Règles de gouvernance</strong>
+                        <p>
+                            Le circuit est sélectionné à partir du total HT. Une règle cumulative ajoute
+                            les niveaux inférieurs. L’approbateur doit avoir le rôle attendu et être
+                            différent du créateur. La Finance doit confirmer le budget avant toute
+                            approbation, mais peut rejeter une demande pour budget insuffisant.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

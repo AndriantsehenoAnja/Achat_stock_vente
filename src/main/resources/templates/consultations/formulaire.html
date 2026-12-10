@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Consultation fournisseurs')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('consultations')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Consultation fournisseurs', 'Choisissez les fournisseurs à solliciter et le critère de comparaison')}"></header>
+
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <a th:href="${edition} ? @{/consultations/{id}(id=${consultationId})} : @{/consultations}"
+                       class="back-link">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span th:text="${edition} ? 'Retour à la consultation' : 'Retour aux consultations'">Retour</span>
+                    </a>
+                    <h2 th:text="${edition} ? 'Modifier la consultation ' + numero : 'Nouvelle consultation fournisseurs'">
+                        Nouvelle consultation fournisseurs
+                    </h2>
+                    <p class="page-head-sub">
+                        Sélectionnez une demande d’achat approuvée, au moins deux fournisseurs et le critère
+                        qui guidera la comparaison des offres.
+                    </p>
+                </div>
+                <span class="badge badge--pending" th:if="${edition}">Ouverte</span>
+            </div>
+
+            <div th:if="${!edition and demandes.isEmpty()}" class="banner banner--warning">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
+                        <path d="M12 11v5M12 7.8v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Aucune demande d’achat approuvée disponible</strong>
+                    <p>Une consultation ne peut démarrer qu’après l’approbation complète d’une demande d’achat
+                        et tant qu’aucune consultation n’est déjà ouverte pour celle-ci.</p>
+                    <a th:href="@{/demandes-achat}" class="btn btn--secondary btn--sm">Voir les demandes d’achat</a>
+                </div>
+            </div>
+
+            <form th:action="${edition} ? @{/consultations/{id}(id=${consultationId})} : @{/consultations}"
+                  method="post"
+                  th:object="${form}"
+                  class="consultation-form"
+                  data-consultation-form>
+
+                <div class="form-layout">
+                    <div class="form-main">
+                        <section class="card form-card">
+                            <div class="section-head">
+                                <div>
+                                    <h3>Demande d’achat &amp; échéance</h3>
+                                    <p>La consultation doit porter sur un besoin déjà approuvé.</p>
+                                </div>
+                                <span class="section-step">01</span>
+                            </div>
+
+                            <div class="form-grid form-grid--2">
+                                <label class="field" th:if="${!edition}">
+                                    <span>Demande d’achat <em>*</em></span>
+                                    <select th:field="*{demandeAchatId}">
+                                        <option value="">Sélectionner une demande approuvée</option>
+                                        <option th:each="d : ${demandes}"
+                                                th:value="${d.id}"
+                                                th:text="${d.numero + ' — ' + d.centreCout.code + ' · '
+                                                    + #numbers.formatDecimal(d.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar HT'}">
+                                            DA-2026-0001 — CC-FARINE · 250 000 Ar HT
+                                        </option>
+                                    </select>
+                                    <small class="field-hint">
+                                        Seules les demandes approuvées sans consultation ouverte sont proposées.
+                                    </small>
+                                    <p class="field-error" th:if="${#fields.hasErrors('demandeAchatId')}"
+                                       th:errors="*{demandeAchatId}">Erreur</p>
+                                </label>
+
+                                <div class="field" th:if="${edition}">
+                                    <span>Demande d’achat</span>
+                                    <div class="readonly-box">
+                                        <strong th:text="${demandeEdition != null
+                                            ? demandeEdition.numero
+                                            : 'Demande #' + form.demandeAchatId}">DA-2026-0001</strong>
+                                        <small th:if="${demandeEdition != null}"
+                                               th:text="${demandeEdition.centreCout.code + ' — ' + demandeEdition.centreCout.libelle}">
+                                            CC-FARINE — Achat farine
+                                        </small>
+                                        <small th:if="${demandeEdition != null}"
+                                               th:text="${#numbers.formatDecimal(demandeEdition.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar HT estimés'}">
+                                            250 000 Ar HT
+                                        </small>
+                                    </div>
+                                    <input type="hidden" th:field="*{demandeAchatId}">
+                                </div>
+
+                                <label class="field">
+                                    <span>Date limite de réponse <em>*</em></span>
+                                    <input type="date" th:field="*{dateLimite}" th:attr="min=${aujourdhui}">
+                                    <small class="field-hint">Date à laquelle les offres doivent être reçues.</small>
+                                    <p class="field-error" th:if="${#fields.hasErrors('dateLimite')}"
+                                       th:errors="*{dateLimite}">Erreur</p>
+                                </label>
+                            </div>
+
+                            <label class="field">
+                                <span>Critère de décision <em>*</em></span>
+                                <select th:field="*{critereDecision}" data-critere-select>
+                                    <option th:each="critere : ${criteres}"
+                                            th:value="${critere.name()}"
+                                            th:text="${critere.libelle}"
+                                            th:attr="data-description=${critere.description}">
+                                        Score global
+                                    </option>
+                                </select>
+                                <small class="field-hint" data-critere-hint
+                                       th:text="${form.critereDecision != null ? form.critereDecision.description : ''}">
+                                    Combiner le prix, le délai et la qualité.
+                                </small>
+                                <p class="field-error" th:if="${#fields.hasErrors('critereDecision')}"
+                                   th:errors="*{critereDecision}">Erreur</p>
+                            </label>
+
+                            <label class="field">
+                                <span>Contexte de la consultation (facultatif)</span>
+                                <textarea th:field="*{commentaire}" rows="3"
+                                          placeholder="Ex. Renouvellement du stock de farine pour le premier trimestre, remise attendue sur volume."></textarea>
+                                <small class="field-hint">2 000 caractères maximum.</small>
+                                <p class="field-error" th:if="${#fields.hasErrors('commentaire')}"
+                                   th:errors="*{commentaire}">Erreur</p>
+                            </label>
+                        </section>
+
+                        <section class="card form-card">
+                            <div class="section-head">
+                                <div>
+                                    <h3>Fournisseurs à solliciter</h3>
+                                    <p>Comparez au moins deux offres. Les fournisseurs ayant déjà remis un devis sont verrouillés.</p>
+                                </div>
+                                <span class="section-step">02</span>
+                            </div>
+
+                            <div class="supplier-toolbar">
+                                <label class="search-input supplier-search">
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/>
+                                        <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                                    </svg>
+                                    <input type="search" placeholder="Filtrer les fournisseurs…" data-supplier-search>
+                                </label>
+                                <span class="supplier-count">
+                                    <strong data-supplier-count th:text="${form.fournisseurIds.size()}">0</strong>
+                                    fournisseur(s) sélectionné(s)
+                                </span>
+                            </div>
+
+                            <div class="supplier-picker" data-supplier-picker>
+                                <label class="supplier-option"
+                                       th:each="f : ${fournisseurs}"
+                                       th:classappend="${fournisseursAvecDevis.contains(f.id)} ? 'is-locked' : ''"
+                                       th:attr="data-search=${f.code + ' ' + f.raisonSociale + ' ' + (f.conditionsPaiement != null ? f.conditionsPaiement : '')}">
+                                    <input type="hidden" name="fournisseurIds" th:value="${f.id}"
+                                           th:if="${fournisseursAvecDevis.contains(f.id)}">
+                                    <input type="checkbox"
+                                           th:field="*{fournisseurIds}"
+                                           th:value="${f.id}"
+                                           th:checked="${fournisseursAvecDevis.contains(f.id)}"
+                                           th:disabled="${fournisseursAvecDevis.contains(f.id)}"
+                                           th:classappend="${fournisseursAvecDevis.contains(f.id)} ? 'is-locked' : ''">
+                                    <span class="supplier-option-body">
+                                        <span class="supplier-option-head">
+                                            <strong th:text="${f.raisonSociale}">Minoterie Centrale</strong>
+                                            <span class="badge badge--neutral" th:text="${f.code}">FRS-MINOT</span>
+                                        </span>
+                                        <span class="supplier-option-meta">
+                                            <span>
+                                                Délai indicatif :
+                                                <strong th:text="${f.delaiLivraisonJours != null ? f.delaiLivraisonJours + ' j' : '—'}">5 j</strong>
+                                            </span>
+                                            <span th:text="${f.conditionsPaiement != null ? f.conditionsPaiement : 'Conditions non renseignées'}">
+                                                30 jours fin de mois
+                                            </span>
+                                        </span>
+                                        <span class="badge badge--approved" th:if="${fournisseursAvecDevis.contains(f.id)}">
+                                            Devis déjà reçu
+                                        </span>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <p class="field-error" th:if="${#fields.hasErrors('fournisseurIds')}"
+                               th:errors="*{fournisseurIds}">Erreur</p>
+                        </section>
+
+                        <div class="form-global-error" th:if="${#fields.hasGlobalErrors()}">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 8v5M12 16.5v.1M10.3 4.7 3.4 17a1.8 1.8 0 0 0 1.5 2.7h14.2a1.8 1.8 0 0 0 1.5-2.7L13.7 4.7a2 2 0 0 0-3.4 0Z"
+                                      stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            </svg>
+                            <div>
+                                <p th:each="erreur : ${#fields.globalErrors()}" th:text="${erreur}">Erreur</p>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <a th:href="${edition} ? @{/consultations/{id}(id=${consultationId})} : @{/consultations}"
+                               class="btn btn--ghost">Annuler</a>
+                            <button type="submit" class="btn btn--primary btn--lg">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M5 4h12l2 2v14H5V4Z" stroke="currentColor" stroke-width="1.7"/>
+                                    <path d="M8 4v6h8V4M8 20v-6h8v6" stroke="currentColor" stroke-width="1.7"/>
+                                </svg>
+                                <span th:text="${edition} ? 'Enregistrer les modifications' : 'Créer la consultation'">
+                                    Créer la consultation
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <aside class="form-side">
+                        <section class="card summary-card">
+                            <p class="summary-eyebrow">Récapitulatif</p>
+                            <h3>Consultation</h3>
+
+                            <div class="summary-row">
+                                <span>Fournisseurs</span>
+                                <strong data-supplier-summary th:text="${form.fournisseurIds.size()}">0</strong>
+                            </div>
+                            <div class="summary-row">
+                                <span>Échéance</span>
+                                <strong th:text="${form.dateLimite != null
+                                    ? #temporals.format(form.dateLimite, 'dd/MM/yyyy')
+                                    : '—'}">—</strong>
+                            </div>
+                            <div class="summary-row summary-row--total">
+                                <span>Critère</span>
+                                <strong th:text="${form.critereDecision != null ? form.critereDecision.libelle : '—'}">Global</strong>
+                            </div>
+
+                            <div class="budget-box">
+                                <div class="budget-box-head">
+                                    <span>Règle de comparaison</span>
+                                </div>
+                                <p class="budget-state" data-critere-summary
+                                   th:text="${form.critereDecision != null ? form.critereDecision.description : 'Choisissez un critère.'}">
+                                    Comparez les offres.
+                                </p>
+                            </div>
+
+                            <p class="summary-note">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+                                    <path d="M12 11v5M12 7.8v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                </svg>
+                                Les pro-formas sont saisies après la création de la consultation.
+                            </p>
+                        </section>
+
+                        <section class="card info-card">
+                            <h3>Déroulé</h3>
+                            <ol class="mini-flow">
+                                <li>
+                                    <span class="mini-flow-index">1</span>
+                                    <div>
+                                        <strong>Solliciter</strong>
+                                        <span>Sélectionnez les fournisseurs et fixez l’échéance.</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <span class="mini-flow-index">2</span>
+                                    <div>
+                                        <strong>Saisir les devis</strong>
+                                        <span>Prix, délai, qualité et conditions de chaque pro-forma.</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <span class="mini-flow-index">3</span>
+                                    <div>
+                                        <strong>Comparer</strong>
+                                        <span>Le tableau croise les prix article par article.</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <span class="mini-flow-index">4</span>
+                                    <div>
+                                        <strong>Retenir</strong>
+                                        <span>Clôturez la consultation avec l’offre gagnante.</span>
+                                    </div>
+                                </li>
+                            </ol>
+                        </section>
+                    </aside>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/consultation.js}"></script>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail de la demande')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('demandes')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Détail de la demande', 'Suivi du besoin et du circuit de validation')}"></header>
+
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <a th:href="@{/demandes-achat}" class="back-link">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Retour aux demandes
+            </a>
+
+            <section class="card detail-head">
+                <div class="detail-identity">
+                    <div>
+                        <p class="eyebrow">Demande d’achat</p>
+                        <div class="detail-title">
+                            <h2 th:text="${demande.numero}">DA-2026-0001</h2>
+                            <span class="badge badge--lg" th:classappend="${demande.statut.badgeClass}"
+                                  th:text="${demande.statut.libelle}">Brouillon</span>
+                        </div>
+                        <p class="detail-sub"
+                           th:text="${'Créée le ' + demande.dateDemandeFormatee + ' par ' + demande.demandeur.nom}">
+                            Créée le 07/12/2026 par Rakoto
+                        </p>
+                    </div>
+                </div>
+
+                <div class="detail-actions">
+                    <a th:if="${consultation != null}"
+                       th:href="@{/consultations/{id}(id=${consultation.id})}"
+                       class="btn btn--secondary">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 5.5h14M5 9.5h14M7 13.5h10M9 17.5h6" stroke="currentColor" stroke-width="1.6"/>
+                        </svg>
+                        <span th:text="${'Consultation ' + consultation.numero}">Consultation CF-2026-0001</span>
+                    </a>
+
+                    <a th:if="${peutLancerConsultation and consultation == null}"
+                       th:href="@{/consultations/nouvelle(demandeId=${demande.id})}"
+                       class="btn btn--primary">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M6 3.8h12v16.4l-3-1.8-3 1.8-3-1.8-3 1.8V3.8Z" stroke="currentColor" stroke-width="1.6"/>
+                            <path d="M9 9h6M9 12.5h6M9 16h3.5" stroke="currentColor" stroke-width="1.6"/>
+                        </svg>
+                        Lancer une consultation
+                    </a>
+
+                    <a th:if="${peutModifier}" th:href="@{/demandes-achat/{id}/modifier(id=${demande.id})}"
+                       class="btn btn--secondary">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="m14.5 5.5 4 4M5 19l1-4.5L15.8 4.7a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L9.5 18 5 19Z"
+                                  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Modifier
+                    </a>
+
+                    <form th:if="${peutSoumettre}" th:action="@{/demandes-achat/{id}/soumettre(id=${demande.id})}"
+                          method="post">
+                        <button type="submit" class="btn btn--primary">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M20 11.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7.5M14 4h6v6M20 4l-9 9"
+                                      stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Soumettre
+                        </button>
+                    </form>
+
+                    <form th:if="${peutSupprimer}" th:action="@{/demandes-achat/{id}/supprimer(id=${demande.id})}"
+                          method="post" data-confirm="Supprimer définitivement cette demande en brouillon ?">
+                        <button type="submit" class="btn btn--danger-ghost">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M5 7h14M9 7V4.8h6V7M7.5 7l.8 12.2h7.4L16.5 7M10 10.5v5.5M14 10.5v5.5"
+                                      stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Supprimer
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <div th:if="${demande.statut.name() == 'REJETE'}" class="banner banner--danger">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 8v5M12 16.5v.1M10.3 4.7 3.4 17a1.8 1.8 0 0 0 1.5 2.7h14.2a1.8 1.8 0 0 0 1.5-2.7L13.7 4.7a2 2 0 0 0-3.4 0Z"
+                              stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Demande rejetée</strong>
+                    <p th:text="${demande.motifRejet}">Motif du rejet</p>
+                    <span class="banner-meta"
+                          th:text="${'Décision prise le ' + demande.dateDecisionFormatee + ' par ' + demande.decidePar.nom}">
+                        Décision
+                    </span>
+                </div>
+            </div>
+
+            <div th:if="${demande.statut.name() == 'APPROUVE'}" class="banner banner--success">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Demande approuvée</strong>
+                    <p>Le besoin est validé par l’ensemble des niveaux requis.</p>
+                    <span class="banner-meta"
+                          th:text="${demande.decidePar != null
+                              ? 'Décision finale le ' + demande.dateDecisionFormatee + ' par ' + demande.decidePar.nom
+                              : ''}">Décision</span>
+                </div>
+            </div>
+
+            <div th:if="${consultation != null}" class="banner banner--info">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 5.5h14M5 9.5h14M7 13.5h10M9 17.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong th:text="${'Consultation fournisseurs ' + consultation.numero + ' — ' + consultation.statut.libelle}">
+                        Consultation fournisseurs CF-2026-0001 — Ouverte
+                    </strong>
+                    <p th:text="${consultation.ouverte
+                        ? 'La consultation est ouverte : collectez les pro-formas puis comparez les offres avant de retenir la meilleure.'
+                        : 'La consultation est terminée. Consultez le détail pour retrouver les offres et la décision.'}">
+                        Suivez la consultation.
+                    </p>
+                    <a th:href="@{/consultations/{id}(id=${consultation.id})}" class="btn btn--secondary btn--sm">
+                        Suivre la consultation
+                    </a>
+                </div>
+            </div>
+
+            <div th:if="${demande.statut.name() == 'SOUMIS' and !demande.budgetVerifie}" class="banner banner--warning">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/>
+                        <path d="M12 11v5M12 7.8v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>En attente de vérification budgétaire</strong>
+                    <p>La Finance doit confirmer la disponibilité du budget avant toute approbation.
+                        Elle peut toutefois rejeter la demande si le budget est insuffisant.</p>
+                </div>
+            </div>
+
+            <div th:if="${demande.statut.name() == 'SOUMIS' and demande.budgetVerifie}" class="banner banner--info">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 6v12M8 9h6.5a2.5 2.5 0 0 1 0 5H9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Budget vérifié, demande en cours de validation</strong>
+                    <p th:if="${etapeCourante != null}"
+                       th:text="${'Étape courante : ' + etapeCourante.roleLibelle + '. Le créateur ne peut pas approuver sa propre demande.'}">
+                        Étape courante.
+                    </p>
+                    <p th:if="${etapeCourante == null}">Aucune étape de validation n’est disponible.</p>
+                </div>
+            </div>
+
+            <div class="banner banner--warning" th:if="${createurEtapeCourante}">
+                <div class="banner-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 8v5M12 16.5v.1M10.3 4.7 3.4 17a1.8 1.8 0 0 0 1.5 2.7h14.2a1.8 1.8 0 0 0 1.5-2.7L13.7 4.7a2 2 0 0 0-3.4 0Z"
+                              stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Vous êtes le créateur de cette demande</strong>
+                    <p th:text="${'Un autre utilisateur avec le rôle ' + etapeCourante.roleLibelle
+                        + ' doit valider cette étape. Vous ne pouvez ni approuver ni rejeter votre propre demande.'}">
+                        Un autre approbateur doit intervenir.
+                    </p>
+                </div>
+            </div>
+
+            <div class="detail-grid">
+                <div class="detail-main">
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Informations de la demande</h3>
+                                <p>Contexte budgétaire et justification du besoin.</p>
+                            </div>
+                        </div>
+
+                        <dl class="info-grid">
+                            <div>
+                                <dt>Demandeur</dt>
+                                <dd>
+                                    <div class="person-cell">
+                                        <span class="avatar avatar--sm"
+                                              th:text="${#strings.substring(demande.demandeur.nom, 0, 1)}">R</span>
+                                        <span>
+                                            <strong th:text="${demande.demandeur.nom}">Rakoto</strong>
+                                            <small th:text="${demande.demandeur.matricule}">U-DEM</small>
+                                        </span>
+                                    </div>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Centre de coût</dt>
+                                <dd>
+                                    <strong th:text="${demande.centreCout.code}">CC-FARINE</strong>
+                                    <small th:text="${demande.centreCout.libelle}">Achat farine</small>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Date souhaitée</dt>
+                                <dd th:text="${demande.dateSouhaiteeFormatee}">07/12/2026</dd>
+                            </div>
+                            <div>
+                                <dt>Date de soumission</dt>
+                                <dd th:text="${demande.dateSoumissionFormatee}">—</dd>
+                            </div>
+                        </dl>
+
+                        <div class="justification-block">
+                            <span>Justification</span>
+                            <p th:text="${demande.justification}">Justification du besoin.</p>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Articles demandés</h3>
+                                <p th:text="${demande.nombreLignes + ' ligne(s) — montants estimés en HT'}">
+                                    2 lignes
+                                </p>
+                            </div>
+                            <span class="badge badge--neutral" th:text="${demande.totalTtc != null ? 'TTC estimé' : ''}">TTC estimé</span>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="data-table data-table--compact">
+                                <thead>
+                                <tr>
+                                    <th>Article</th>
+                                    <th class="is-right">Quantité</th>
+                                    <th class="is-right">PU HT</th>
+                                    <th class="is-right">TVA</th>
+                                    <th class="is-right">Montant HT</th>
+                                    <th class="is-right">Montant TTC</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="ligne : ${demande.lignes}">
+                                    <td>
+                                        <strong th:text="${ligne.article.reference}">FARINE-T55-50</strong>
+                                        <span class="table-sub" th:text="${ligne.article.designation}">Sac de farine T55</span>
+                                    </td>
+                                    <td class="is-right"
+                                        th:text="${#numbers.formatDecimal(ligne.quantiteDemandee, 1, 'WHITESPACE', 2, 'COMMA') + ' ' + ligne.article.uniteMesure}">
+                                        10 SAC
+                                    </td>
+                                    <td class="is-right amount"
+                                        th:text="${#numbers.formatDecimal(ligne.prixEstimeUnitaire, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">10 000 Ar</td>
+                                    <td class="is-right" th:text="${#numbers.formatDecimal(ligne.tauxTva, 1, 'WHITESPACE', 2, 'COMMA') + ' %'}">20 %</td>
+                                    <td class="is-right amount"
+                                        th:text="${#numbers.formatDecimal(ligne.montantHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">100 000 Ar</td>
+                                    <td class="is-right amount"
+                                        th:text="${#numbers.formatDecimal(ligne.montantTtc, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">120 000 Ar</td>
+                                </tr>
+                                </tbody>
+                                <tfoot>
+                                <tr>
+                                    <td colspan="4" class="is-right">Total HT</td>
+                                    <td class="is-right amount" colspan="2"
+                                        th:text="${#numbers.formatDecimal(demande.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">0 Ar</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="4" class="is-right">TVA</td>
+                                    <td class="is-right amount" colspan="2"
+                                        th:text="${#numbers.formatDecimal(demande.totalTva, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">0 Ar</td>
+                                </tr>
+                                <tr class="table-total-row">
+                                    <td colspan="4" class="is-right">Total TTC</td>
+                                    <td class="is-right amount" colspan="2"
+                                        th:text="${#numbers.formatDecimal(demande.totalTtc, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">0 Ar</td>
+                                </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Contrôle budgétaire</h3>
+                                <p>Vérification de la disponibilité avant engagement.</p>
+                            </div>
+                            <span class="badge"
+                                  th:classappend="${demande.budgetVerifie} ? 'badge--approved' : 'badge--warn'"
+                                  th:text="${demande.budgetVerifie} ? 'Budget vérifié' : 'Non vérifié'">
+                                Budget vérifié
+                            </span>
+                        </div>
+
+                        <div class="budget-metrics">
+                            <div class="metric">
+                                <span>Budget disponible</span>
+                                <strong th:text="${#numbers.formatDecimal(demande.budgetDisponible, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">0 Ar</strong>
+                            </div>
+                            <div class="metric">
+                                <span>Total estimé HT</span>
+                                <strong th:text="${#numbers.formatDecimal(demande.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">0 Ar</strong>
+                            </div>
+                            <div class="metric"
+                                 th:classappend="${demande.budgetSuffisant} ? 'metric--positive' : 'metric--negative'">
+                                <span>Écart</span>
+                                <strong th:text="${(#numbers.formatDecimal(demande.ecartBudget, 1, 'WHITESPACE', 0, 'COMMA')) + ' Ar'}">0 Ar</strong>
+                            </div>
+                        </div>
+
+                        <div class="budget-verdict" th:classappend="${demande.budgetSuffisant} ? 'is-positive' : 'is-negative'">
+                            <span class="verdict-dot"></span>
+                            <span th:text="${demande.budgetSuffisant}
+                                ? 'Le budget du centre couvre le montant estimé de la demande.'
+                                : 'Le budget du centre ne couvre pas le montant estimé. La Finance ne pourra pas valider.'">
+                                Verdict
+                            </span>
+                        </div>
+
+                        <form th:if="${peutVerifierBudget}"
+                              th:action="@{/demandes-achat/{id}/verifier-budget(id=${demande.id})}"
+                              method="post" class="inline-action">
+                            <button type="submit" class="btn btn--primary">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                Confirmer la disponibilité budgétaire
+                            </button>
+                            <span class="inline-action-note">Action réservée au rôle Finance.</span>
+                        </form>
+                    </section>
+
+                    <section class="card decision-card" th:if="${peutApprouver or peutRejeter}">
+                        <div class="card-head">
+                            <div>
+                                <h3>Votre décision</h3>
+                                <p th:if="${etapeCourante != null}"
+                                   th:text="${'Étape ' + etapeCourante.level + ' — ' + etapeCourante.roleLibelle}">
+                                    Étape courante
+                                </p>
+                            </div>
+                            <span class="badge badge--info">Action attendue</span>
+                        </div>
+
+                        <div class="decision-grid"
+                             th:classappend="${!peutApprouver or !peutRejeter} ? 'decision-grid--single' : ''">
+                            <form th:if="${peutApprouver}"
+                                  th:action="@{/demandes-achat/{id}/approuver(id=${demande.id})}" method="post"
+                                  class="decision-form decision-form--approve">
+                                <label class="field">
+                                    <span>Commentaire (facultatif)</span>
+                                    <textarea name="commentaire" rows="2"
+                                              placeholder="Précisez votre décision…"></textarea>
+                                </label>
+                                <button type="submit" class="btn btn--primary">
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    Approuver cette étape
+                                </button>
+                            </form>
+
+                            <form th:if="${peutRejeter}"
+                                  th:action="@{/demandes-achat/{id}/rejeter(id=${demande.id})}" method="post"
+                                  class="decision-form decision-form--reject"
+                                  data-confirm="Confirmer le rejet de cette demande ?">
+                                <label class="field">
+                                    <span>Motif du rejet <em>*</em></span>
+                                    <textarea name="motif" rows="2" required
+                                              placeholder="Expliquez pourquoi la demande est rejetée…"></textarea>
+                                </label>
+                                <button type="submit" class="btn btn--danger">
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                    </svg>
+                                    Rejeter la demande
+                                </button>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+
+                <aside class="detail-side">
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Circuit de validation</h3>
+                                <p>Historique et étape courante.</p>
+                            </div>
+                        </div>
+
+                        <ol class="timeline" th:if="${!workflow.isEmpty()}">
+                            <li class="timeline-item" th:each="etape : ${workflow}"
+                                th:classappend="${etape.courante} ? 'is-current' : ''">
+                                <span class="timeline-dot" th:classappend="${etape.decision.badgeClass}"></span>
+                                <div class="timeline-content">
+                                    <div class="timeline-head">
+                                        <strong th:text="${etape.roleLibelle}">Finance — niveau 1</strong>
+                                        <span class="badge" th:classappend="${etape.decision.badgeClass}"
+                                              th:text="${etape.decision.libelle}">En attente</span>
+                                    </div>
+                                    <p class="timeline-person" th:text="${etape.approverNom}">En attente</p>
+                                    <p class="timeline-comment" th:if="${etape.commentaire}" th:text="${etape.commentaire}">
+                                        Commentaire
+                                    </p>
+                                    <span class="timeline-date" th:text="${etape.dateDecision}">—</span>
+                                    <span class="badge badge--info timeline-action"
+                                          th:if="${etape.actionnable or etape.rejetable}">
+                                        Votre décision attendue
+                                    </span>
+                                </div>
+                            </li>
+                        </ol>
+
+                        <div class="empty-inline" th:if="${workflow.isEmpty()}">
+                            <p>Aucune étape n’est encore ouverte.</p>
+                            <span th:if="${demande.statut.name() == 'BROUILLON'}">
+                                Soumettez la demande pour lancer le circuit de validation.
+                            </span>
+                        </div>
+                    </section>
+
+                    <section class="card" th:if="${demande.statut.name() == 'BROUILLON' and !circuitPrevisionnel.isEmpty()}">
+                        <div class="card-head">
+                            <div>
+                                <h3>Circuit prévisionnel</h3>
+                                <p>
+                                    Validation requise pour
+                                    <strong th:text="${#numbers.formatDecimal(demande.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar HT'}">0 Ar HT</strong>.
+                                </p>
+                            </div>
+                            <span class="badge badge--draft">Avant soumission</span>
+                        </div>
+
+                        <ol class="timeline">
+                            <li class="timeline-item" th:each="regle : ${circuitPrevisionnel}">
+                                <span class="timeline-dot badge--pending"></span>
+                                <div class="timeline-content">
+                                    <div class="timeline-head">
+                                        <strong th:text="${'Niveau ' + regle.niveau + ' — ' + regle.roleApprobateur.libelle}">
+                                            Niveau 1 — Finance
+                                        </strong>
+                                        <span class="badge badge--pending">Requis</span>
+                                    </div>
+                                    <p class="timeline-person" th:text="${regle.trancheLibelle}">
+                                        Jusqu’à 1 000 000 Ar
+                                    </p>
+                                </div>
+                            </li>
+                        </ol>
+
+                        <div class="empty-inline" style="margin-top: 12px;">
+                            <p>Le circuit sera créé à la soumission de la demande.</p>
+                            <span>Le créateur ne pourra jamais approuver sa propre demande.</span>
+                        </div>
+                    </section>
+
+                    <section class="card info-card">
+                        <h3>Suivi</h3>
+                        <dl class="follow-list">
+                            <div>
+                                <dt>Statut</dt>
+                                <dd>
+                                    <span class="badge" th:classappend="${demande.statut.badgeClass}"
+                                          th:text="${demande.statut.libelle}">Brouillon</span>
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Budget</dt>
+                                <dd th:text="${demande.budgetVerifie} ? 'Vérifié par la Finance' : 'À vérifier'">À vérifier</dd>
+                            </div>
+                            <div>
+                                <dt>Soumission</dt>
+                                <dd th:text="${demande.dateSoumissionFormatee}">—</dd>
+                            </div>
+                            <div>
+                                <dt>Décision</dt>
+                                <dd th:text="${demande.decidePar != null ? demande.decidePar.nom : '—'}">—</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="card info-card info-card--muted">
+                        <h3>Traçabilité</h3>
+                        <p>Chaque action est horodatée et conservée. Le créateur d’une demande ne peut jamais être son propre approbateur.</p>
+                    </section>
+                </aside>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

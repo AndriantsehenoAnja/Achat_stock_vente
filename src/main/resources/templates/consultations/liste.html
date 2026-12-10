@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Consultations fournisseurs')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('consultations')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Consultations fournisseurs', 'Sollicitez les fournisseurs et comparez leurs pro-formas')}"></header>
+
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Achats</p>
+                    <h2>Consultations &amp; pro-formas</h2>
+                    <p class="page-head-sub">Prix, délais, qualité et conditions : choisissez l’offre la plus pertinente.</p>
+                </div>
+                <a th:if="${peutCreer}" th:href="@{/consultations/nouvelle}" class="btn btn--primary">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    </svg>
+                    Nouvelle consultation
+                </a>
+            </div>
+
+            <section class="stats-grid" aria-label="Indicateurs des consultations">
+                <a th:href="@{/consultations}"
+                   class="stat-card stat-card--total"
+                   th:classappend="${filtreStatut == null and recherche == ''} ? 'is-selected' : ''">
+                    <span class="stat-label">Toutes</span>
+                    <strong class="stat-value" th:text="${statistiques.total}">0</strong>
+                    <span class="stat-caption">consultations enregistrées</span>
+                </a>
+                <a th:href="@{/consultations(statut='OUVERTE')}"
+                   class="stat-card stat-card--pending"
+                   th:classappend="${filtreStatut != null and filtreStatut.name() == 'OUVERTE'} ? 'is-selected' : ''">
+                    <span class="stat-label">Ouvertes</span>
+                    <strong class="stat-value" th:text="${statistiques.ouvertes}">0</strong>
+                    <span class="stat-caption">en attente de devis</span>
+                </a>
+                <a th:href="@{/consultations(statut='CLOTUREE')}"
+                   class="stat-card stat-card--approved"
+                   th:classappend="${filtreStatut != null and filtreStatut.name() == 'CLOTUREE'} ? 'is-selected' : ''">
+                    <span class="stat-label">Clôturées</span>
+                    <strong class="stat-value" th:text="${statistiques.cloturees}">0</strong>
+                    <span class="stat-caption">offre retenue</span>
+                </a>
+                <div class="stat-card stat-card--draft">
+                    <span class="stat-label">Devis reçus</span>
+                    <strong class="stat-value" th:text="${statistiques.proformas}">0</strong>
+                    <span class="stat-caption">pro-formas enregistrées</span>
+                </div>
+            </section>
+
+            <section class="card filter-card">
+                <form th:action="@{/consultations}" method="get" class="filters">
+                    <label class="field field--inline">
+                        <span>Statut</span>
+                        <select name="statut">
+                            <option value="">Tous les statuts</option>
+                            <option th:each="s : ${statuts}"
+                                    th:value="${s.name()}"
+                                    th:text="${s.libelle}"
+                                    th:selected="${filtreStatut != null and filtreStatut.name() == s.name()}">
+                                Ouverte
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="field field--inline field--search">
+                        <span>Recherche</span>
+                        <span class="search-input">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/>
+                                <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            </svg>
+                            <input type="search" name="q" th:value="${recherche}"
+                                   placeholder="Numéro CF, DA, acheteur, fournisseur…">
+                        </span>
+                    </label>
+
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn--secondary">Filtrer</button>
+                        <a th:href="@{/consultations}" class="btn btn--ghost btn--sm">Réinitialiser</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card table-card" th:if="${!consultations.isEmpty()}">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Consultation</th>
+                            <th>Demande d’achat</th>
+                            <th>Acheteur</th>
+                            <th>Réponses</th>
+                            <th>Date limite</th>
+                            <th>Offre retenue</th>
+                            <th>Statut</th>
+                            <th class="is-right">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${consultations}">
+                            <td>
+                                <a th:href="@{/consultations/{id}(id=${c.id})}" class="table-link"
+                                   th:text="${c.numero}">CF-2026-0001</a>
+                                <span class="table-sub" th:text="${'ouverte le ' + c.dateCreationFormatee}"></span>
+                            </td>
+                            <td>
+                                <span th:text="${c.demandeAchat.numero}">DA-2026-0001</span>
+                                <span class="table-sub"
+                                      th:text="${c.demandeAchat.centreCout.code + ' — ' + c.demandeAchat.centreCout.libelle}">
+                                    CC-FARINE — Achat farine
+                                </span>
+                            </td>
+                            <td>
+                                <div class="person-cell">
+                                    <span class="avatar avatar--sm"
+                                          th:text="${#strings.substring(c.acheteur.nom, 0, 1)}">R</span>
+                                    <span th:text="${c.acheteur.nom}">Rasoa</span>
+                                </div>
+                            </td>
+                            <td>
+                                <strong th:text="${c.nombreReponses + ' / ' + c.nombreFournisseurs}">2 / 4</strong>
+                                <span class="table-sub" th:text="${c.tauxReponse + ' % de réponse'}">50 %</span>
+                            </td>
+                            <td>
+                                <span th:text="${c.dateLimiteFormatee}">07/12/2026</span>
+                                <span class="table-sub" th:if="${c.ouverte}"
+                                      th:classappend="${c.enRetard} ? 'text-danger' : ''"
+                                      th:text="${c.echeanceLibelle}">J-12</span>
+                            </td>
+                            <td>
+                                <span th:if="${c.proformaRetenue != null}"
+                                      th:text="${c.proformaRetenue.fournisseur.raisonSociale}">
+                                    Minoterie
+                                </span>
+                                <span th:if="${c.proformaRetenue == null}" class="muted">—</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="${c.statut.badgeClass}"
+                                      th:text="${c.statut.libelle}">Ouverte</span>
+                            </td>
+                            <td class="is-right">
+                                <div class="row-actions">
+                                    <a th:if="${c.ouverte and peutCreer}"
+                                       th:href="@{/consultations/{id}/modifier(id=${c.id})}"
+                                       class="icon-btn" title="Modifier la consultation">
+                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                            <path d="m14.5 5.5 4 4M5 19l1-4.5L15.8 4.7a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L9.5 18 5 19Z"
+                                                  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </a>
+                                    <a th:href="@{/consultations/{id}(id=${c.id})}" class="btn btn--ghost btn--sm">
+                                        <span th:text="${c.ouverte and peutCreer} ? 'Gérer' : 'Ouvrir'">Ouvrir</span>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span th:text="${consultations.size() + ' consultation(s) affichée(s)'}">1 consultation(s) affichée(s)</span>
+                </div>
+            </section>
+
+            <section class="card empty-state" th:if="${consultations.isEmpty()}">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 5.5h14M5 9.5h14M7 13.5h10M9 17.5h6" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                </div>
+                <h3>Aucune consultation ne correspond à votre recherche</h3>
+                <p>Lancez une consultation depuis une demande d’achat approuvée pour collecter et comparer les pro-formas.</p>
+                <div class="empty-actions">
+                    <a th:if="${peutCreer}" th:href="@{/consultations/nouvelle}" class="btn btn--primary">
+                        Lancer une consultation
+                    </a>
+                    <a th:href="@{/demandes-achat}" class="btn btn--ghost">Voir les demandes d’achat</a>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

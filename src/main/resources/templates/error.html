@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Erreur')}"></head>
+<body class="error-page">
+<main class="error-card">
+    <div class="error-code">
+        <span th:text="${status != null ? status : '500'}">500</span>
+    </div>
+    <p class="eyebrow">Une erreur est survenue</p>
+    <h1 th:text="${status != null and status == 404
+        ? 'Page introuvable'
+        : (status != null and status == 403 ? 'Accès refusé' : 'Impossible de traiter la demande')}">
+        Une erreur est survenue
+    </h1>
+    <p class="error-message"
+       th:text="${message != null and !#strings.isEmpty(message)
+           ? message
+           : 'Le service a rencontré un problème inattendu. Vous pouvez revenir à la liste des demandes.'}">
+        Le service a rencontré un problème inattendu.
+    </p>
+    <div class="error-actions">
+        <a th:href="@{/demandes-achat}" class="btn btn--primary">Retour aux demandes</a>
+        <a th:href="@{/login}" class="btn btn--ghost">Se connecter</a>
+    </div>
+</main>
+</body>
+</html>

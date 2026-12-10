@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Pro-forma fournisseur')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('consultations')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Pro-forma fournisseur', 'Enregistrez l’offre reçue pour la comparer aux autres devis')}"></header>
+
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/consultations/{id}(id=${consultation.id})}" class="back-link">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Retour à la consultation
+                    </a>
+                    <h2 th:text="${(edition ? 'Modifier la pro-forma · ' : 'Nouvelle pro-forma · ') + fournisseur.raisonSociale}">
+                        Nouvelle pro-forma · Minoterie Centrale
+                    </h2>
+                    <p class="page-head-sub"
+                       th:text="${'Consultation ' + consultation.numero + ' — demande ' + form.demandeNumero}">
+                        Consultation CF-2026-0001 — demande DA-2026-0001
+                    </p>
+                </div>
+                <span class="badge badge--pending" th:if="${consultation.ouverte}">Consultation ouverte</span>
+            </div>
+
+            <form th:action="@{/consultations/{id}/proformas/{fid}(id=${consultation.id}, fid=${fournisseur.id})}"
+                  method="post"
+                  th:object="${form}"
+                  class="proforma-form"
+                  data-proforma-form>
+
+                <div class="form-layout">
+                    <div class="form-main">
+                        <section class="card form-card">
+                            <div class="section-head">
+                                <div>
+                                    <h3>Identification de l’offre</h3>
+                                    <p>Références du devis et engagement du fournisseur.</p>
+                                </div>
+                                <span class="section-step">01</span>
+                            </div>
+
+                            <div class="form-grid form-grid--2">
+                                <label class="field">
+                                    <span>Numéro de la pro-forma <em>*</em></span>
+                                    <input type="text" th:field="*{numeroProforma}" maxlength="50"
+                                           placeholder="Ex. PF-2026-0142">
+                                    <small class="field-hint">Numéro figurant sur le document du fournisseur.</small>
+                                    <p class="field-error" th:if="${#fields.hasErrors('numeroProforma')}"
+                                       th:errors="*{numeroProforma}">Erreur</p>
+                                </label>
+
+                                <label class="field">
+                                    <span>Date de la pro-forma <em>*</em></span>
+                                    <input type="date" th:field="*{dateProforma}" th:attr="max=${aujourdhui}">
+                                    <small class="field-hint">La date ne peut pas être postérieure à aujourd’hui.</small>
+                                    <p class="field-error" th:if="${#fields.hasErrors('dateProforma')}"
+                                       th:errors="*{dateProforma}">Erreur</p>
+                                </label>
+
+                                <label class="field">
+                                    <span>Délai de livraison annoncé <em>*</em></span>
+                                    <div class="input-suffix">
+                                        <input type="number" th:field="*{delaiAnnonceJours}" min="0" max="365" step="1">
+                                        <span>jours</span>
+                                    </div>
+                                    <small class="field-hint"
+                                           th:text="${fournisseur.delaiLivraisonJours != null
+                                               ? 'Délai indicatif du fournisseur : ' + fournisseur.delaiLivraisonJours + ' jour(s).'
+                                               : 'Délai annoncé dans le devis.'}">
+                                        Délai indicatif du fournisseur.
+                                    </small>
+                                    <p class="field-error" th:if="${#fields.hasErrors('delaiAnnonceJours')}"
+                                       th:errors="*{delaiAnnonceJours}">Erreur</p>
+                                </label>
+
+                                <label class="field">
+                                    <span>Note qualité <em>*</em></span>
+                                    <div class="input-suffix">
+                                        <input type="number" th:field="*{noteQualite}" min="0" max="5" step="0.5"
+                                               data-note-input>
+                                        <span>/ 5</span>
+                                    </div>
+                                    <small class="field-hint">
+                                        Appréciez la qualité de l’offre :
+                                        <strong data-note-stars>★★★☆☆</strong>
+                                    </small>
+                                    <p class="field-error" th:if="${#fields.hasErrors('noteQualite')}"
+                                       th:errors="*{noteQualite}">Erreur</p>
+                                </label>
+                            </div>
+
+                            <label class="field">
+                                <span>Conditions proposées</span>
+                                <textarea th:field="*{conditions}" rows="3"
+                                          placeholder="Ex. 30 jours fin de mois, franco de port, remise de 2 % au-delà de 50 sacs…"></textarea>
+                                <small class="field-hint">Conditions de paiement, livraison, remises… (2 000 caractères maximum).</small>
+                                <p class="field-error" th:if="${#fields.hasErrors('conditions')}"
+                                   th:errors="*{conditions}">Erreur</p>
+                            </label>
+                        </section>
+
+                        <section class="card form-card">
+                            <div class="section-head">
+                                <div>
+                                    <h3>Prix proposés</h3>
+                                    <p>Les articles et quantités sont repris de la demande d’achat.</p>
+                                </div>
+                                <span class="section-step">02</span>
+                            </div>
+
+                            <div class="table-scroll">
+                                <table class="data-table proforma-lines">
+                                    <thead>
+                                    <tr>
+                                        <th>Article</th>
+                                        <th class="is-right">Quantité</th>
+                                        <th class="is-right">TVA</th>
+                                        <th class="is-right">PU estimé</th>
+                                        <th class="is-right">Prix proposé HT <em>*</em></th>
+                                        <th class="is-right">Montant HT</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="ligne, stat : ${form.lignes}" data-proforma-line
+                                        th:attr="data-quantite=${ligne.quantite},
+                                                 data-tva=${ligne.tauxTva},
+                                                 data-estimation=${ligne.quantite != null and ligne.prixEstime != null
+                                                    ? ligne.quantite * ligne.prixEstime : 0}">
+                                        <td>
+                                            <input type="hidden" th:field="*{lignes[__${stat.index}__].articleId}">
+                                            <strong th:text="${ligne.reference}">FARINE-T55-50</strong>
+                                            <span class="table-sub" th:text="${ligne.designation}">Sac de farine T55</span>
+                                        </td>
+                                        <td class="is-right"
+                                            th:text="${#numbers.formatDecimal(ligne.quantite, 1, 'WHITESPACE', 2, 'COMMA')
+                                                + ' ' + ligne.uniteMesure}">
+                                            10 SAC
+                                        </td>
+                                        <td class="is-right"
+                                            th:text="${#numbers.formatDecimal(ligne.tauxTva, 1, 'WHITESPACE', 2, 'COMMA') + ' %'}">
+                                            20 %
+                                        </td>
+                                        <td class="is-right amount"
+                                            th:text="${#numbers.formatDecimal(ligne.prixEstime, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">
+                                            10 000 Ar
+                                        </td>
+                                        <td class="is-right">
+                                            <div class="price-input">
+                                                <input type="number"
+                                                       th:field="*{lignes[__${stat.index}__].prixUnitaireHt}"
+                                                       min="0.01" step="0.01" required
+                                                       data-prix-input
+                                                       placeholder="0">
+                                                <span>Ar</span>
+                                            </div>
+                                            <p class="field-error"
+                                               th:if="${#fields.hasErrors('lignes[__${stat.index}__].prixUnitaireHt')}"
+                                               th:errors="*{lignes[__${stat.index}__].prixUnitaireHt}">Erreur</p>
+                                        </td>
+                                        <td class="is-right amount" data-montant-ht>0 Ar</td>
+                                    </tr>
+                                    </tbody>
+                                    <tfoot>
+                                    <tr>
+                                        <td colspan="5" class="is-right">Total HT</td>
+                                        <td class="is-right amount" id="total-ht">0 Ar</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="5" class="is-right">TVA</td>
+                                        <td class="is-right amount" id="total-tva">0 Ar</td>
+                                    </tr>
+                                    <tr class="table-total-row">
+                                        <td colspan="5" class="is-right">Total TTC</td>
+                                        <td class="is-right amount" id="total-ttc">0 Ar</td>
+                                    </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            <p class="field-error" th:if="${#fields.hasErrors('lignes')}"
+                               th:errors="*{lignes}">Erreur</p>
+                        </section>
+
+                        <div class="form-global-error" th:if="${#fields.hasGlobalErrors()}">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 8v5M12 16.5v.1M10.3 4.7 3.4 17a1.8 1.8 0 0 0 1.5 2.7h14.2a1.8 1.8 0 0 0 1.5-2.7L13.7 4.7a2 2 0 0 0-3.4 0Z"
+                                      stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            </svg>
+                            <div>
+                                <p th:each="erreur : ${#fields.globalErrors()}" th:text="${erreur}">Erreur</p>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <a th:href="@{/consultations/{id}(id=${consultation.id})}" class="btn btn--ghost">Annuler</a>
+                            <button type="submit" class="btn btn--primary btn--lg">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M5 4h12l2 2v14H5V4Z" stroke="currentColor" stroke-width="1.7"/>
+                                    <path d="M8 4v6h8V4M8 20v-6h8v6" stroke="currentColor" stroke-width="1.7"/>
+                                </svg>
+                                <span th:text="${edition} ? 'Enregistrer les modifications' : 'Enregistrer la pro-forma'">
+                                    Enregistrer la pro-forma
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <aside class="form-side">
+                        <section class="card summary-card">
+                            <p class="summary-eyebrow">Offre fournisseur</p>
+                            <h3 th:text="${fournisseur.raisonSociale}">Minoterie Centrale</h3>
+
+                            <div class="summary-row">
+                                <span>Code fournisseur</span>
+                                <strong th:text="${fournisseur.code}">FRS-MINOT</strong>
+                            </div>
+                            <div class="summary-row">
+                                <span>Délai indicatif</span>
+                                <strong th:text="${fournisseur.delaiLivraisonJours != null
+                                    ? fournisseur.delaiLivraisonJours + ' jours' : '—'}">5 jours</strong>
+                            </div>
+                            <div class="summary-row">
+                                <span>Conditions</span>
+                                <strong th:text="${fournisseur.conditionsPaiement != null
+                                    ? fournisseur.conditionsPaiement : '—'}">30 jours</strong>
+                            </div>
+
+                            <div class="summary-row" style="margin-top: 10px;">
+                                <span>Total HT proposé</span>
+                                <strong id="summary-total-ht">0 Ar</strong>
+                            </div>
+                            <div class="summary-row summary-row--total">
+                                <span>Total TTC</span>
+                                <strong id="summary-total-ttc">0 Ar</strong>
+                            </div>
+
+                            <div class="budget-box">
+                                <div class="budget-box-head">
+                                    <span>Estimation de la demande</span>
+                                    <strong id="summary-estimation">0 Ar</strong>
+                                </div>
+                                <p class="budget-state" id="summary-ecart">
+                                    Saisissez les prix pour comparer à l’estimation.
+                                </p>
+                            </div>
+
+                            <p class="summary-note">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+                                    <path d="M12 11v5M12 7.8v.1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                </svg>
+                                La pro-forma devient disponible dans la comparaison dès son enregistrement.
+                            </p>
+                        </section>
+
+                        <section class="card info-card">
+                            <h3>Rappel</h3>
+                            <ul class="hint-list">
+                                <li>Les quantités sont imposées par la demande d’achat approuvée.</li>
+                                <li>Le numéro doit être unique pour ce fournisseur.</li>
+                                <li>La note qualité et le délai alimentent le score de comparaison.</li>
+                            </ul>
+                        </section>
+                    </aside>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/consultation.js}"></script>
+</body>
+</html>

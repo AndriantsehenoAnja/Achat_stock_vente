@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Demandes d’achat')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('demandes')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Demandes d’achat', 'Exprimez un besoin et suivez sa validation')}"></header>
+
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Achats</p>
+                    <h2>Demandes d’achat</h2>
+                    <p class="page-head-sub">De la saisie du besoin jusqu’à la décision d’approbation.</p>
+                </div>
+                <a th:href="@{/demandes-achat/nouveau}" class="btn btn--primary">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    </svg>
+                    Nouvelle demande
+                </a>
+            </div>
+
+            <section class="stats-grid" aria-label="Indicateurs des demandes d’achat">
+                <a th:href="@{/demandes-achat}"
+                   class="stat-card stat-card--total"
+                   th:classappend="${filtreStatut == null and filtreCentre == null and recherche == ''} ? 'is-selected' : ''">
+                    <span class="stat-label">Toutes</span>
+                    <strong class="stat-value" th:text="${statistiques.total}">0</strong>
+                    <span class="stat-caption">demandes enregistrées</span>
+                </a>
+                <a th:href="@{/demandes-achat(statut='BROUILLON')}"
+                   class="stat-card stat-card--draft"
+                   th:classappend="${filtreStatut != null and filtreStatut.name() == 'BROUILLON'} ? 'is-selected' : ''">
+                    <span class="stat-label">Brouillons</span>
+                    <strong class="stat-value" th:text="${statistiques.brouillons}">0</strong>
+                    <span class="stat-caption">à compléter ou soumettre</span>
+                </a>
+                <a th:href="@{/demandes-achat(statut='SOUMIS')}"
+                   class="stat-card stat-card--pending"
+                   th:classappend="${filtreStatut != null and filtreStatut.name() == 'SOUMIS'} ? 'is-selected' : ''">
+                    <span class="stat-label">En validation</span>
+                    <strong class="stat-value" th:text="${statistiques.soumises}">0</strong>
+                    <span class="stat-caption">en attente de décision</span>
+                </a>
+                <a th:href="@{/demandes-achat(statut='APPROUVE')}"
+                   class="stat-card stat-card--approved"
+                   th:classappend="${filtreStatut != null and filtreStatut.name() == 'APPROUVE'} ? 'is-selected' : ''">
+                    <span class="stat-label">Approuvées</span>
+                    <strong class="stat-value" th:text="${statistiques.approuvees}">0</strong>
+                    <span class="stat-caption">prêtes pour le BC</span>
+                </a>
+                <a th:href="@{/demandes-achat(statut='REJETE')}"
+                   class="stat-card stat-card--rejected"
+                   th:classappend="${filtreStatut != null and filtreStatut.name() == 'REJETE'} ? 'is-selected' : ''">
+                    <span class="stat-label">Rejetées</span>
+                    <strong class="stat-value" th:text="${statistiques.rejetees}">0</strong>
+                    <span class="stat-caption">avec motif conservé</span>
+                </a>
+            </section>
+
+            <section class="card filter-card">
+                <form th:action="@{/demandes-achat}" method="get" class="filters">
+                    <label class="field field--inline">
+                        <span>Statut</span>
+                        <select name="statut">
+                            <option value="">Tous les statuts</option>
+                            <option th:each="s : ${statuts}"
+                                    th:value="${s.name()}"
+                                    th:text="${s.libelle}"
+                                    th:selected="${filtreStatut != null and filtreStatut.name() == s.name()}">
+                                Brouillon
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="field field--inline">
+                        <span>Centre de coût</span>
+                        <select name="centreCoutId">
+                            <option value="">Tous les centres</option>
+                            <option th:each="c : ${centres}"
+                                    th:value="${c.id}"
+                                    th:text="${c.code + ' — ' + c.libelle}"
+                                    th:selected="${filtreCentre != null and filtreCentre == c.id}">
+                                CC-FARINE — Achat farine
+                            </option>
+                        </select>
+                    </label>
+
+                    <label class="field field--inline field--search">
+                        <span>Recherche</span>
+                        <span class="search-input">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.7"/>
+                                <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            </svg>
+                            <input type="search" name="q" th:value="${recherche}"
+                                   placeholder="Numéro, demandeur, justification…">
+                        </span>
+                    </label>
+
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn--secondary">Filtrer</button>
+                        <a th:href="@{/demandes-achat}" class="btn btn--ghost btn--sm">Réinitialiser</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card table-card" th:if="${!demandes.isEmpty()}">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Demandeur</th>
+                            <th>Centre de coût</th>
+                            <th>Date souhaitée</th>
+                            <th class="is-right">Lignes</th>
+                            <th class="is-right">Total HT</th>
+                            <th>Budget</th>
+                            <th>Statut</th>
+                            <th class="is-right">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="d : ${demandes}">
+                            <td>
+                                <a th:href="@{/demandes-achat/{id}(id=${d.id})}" class="table-link"
+                                   th:text="${d.numero}">DA-2026-0001</a>
+                                <span class="table-sub" th:text="${'créée le ' + d.dateDemandeFormatee}"></span>
+                            </td>
+                            <td>
+                                <div class="person-cell">
+                                    <span class="avatar avatar--sm"
+                                          th:text="${#strings.substring(d.demandeur.nom, 0, 1)}">R</span>
+                                    <span th:text="${d.demandeur.nom}">Rakoto</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span th:text="${d.centreCout.code}">CC-FARINE</span>
+                                <span class="table-sub" th:text="${d.centreCout.libelle}">Achat farine</span>
+                            </td>
+                            <td th:text="${d.dateSouhaiteeFormatee}">07/12/2026</td>
+                            <td class="is-right" th:text="${d.nombreLignes}">2</td>
+                            <td class="is-right amount" th:text="${#numbers.formatDecimal(d.totalHt, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td>
+                                <span th:if="${d.statut.name() == 'BROUILLON'}" class="muted">—</span>
+                                <span th:unless="${d.statut.name() == 'BROUILLON'}" class="badge"
+                                      th:classappend="${d.budgetVerifie} ? 'badge--approved' : 'badge--warn'"
+                                      th:text="${d.budgetVerifie} ? 'Vérifié' : 'À vérifier'">Vérifié</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="${d.statut.badgeClass}" th:text="${d.statut.libelle}">Brouillon</span>
+                            </td>
+                            <td class="is-right">
+                                <div class="row-actions">
+                                    <a th:href="@{/demandes-achat/{id}/modifier(id=${d.id})}"
+                                       th:if="${d.isModifiable() and d.isCreePar(currentUser)}"
+                                       class="icon-btn" title="Modifier le brouillon">
+                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                            <path d="m14.5 5.5 4 4M5 19l1-4.5L15.8 4.7a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L9.5 18 5 19Z"
+                                                  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </a>
+                                    <a th:href="@{/demandes-achat/{id}(id=${d.id})}" class="btn btn--ghost btn--sm">Ouvrir</a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span th:text="${demandes.size() + ' demande(s) affichée(s)'}">1 demande(s) affichée(s)</span>
+                </div>
+            </section>
+
+            <section class="card empty-state" th:if="${demandes.isEmpty()}">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M7 3.8h7l4 4v12.4H7V3.8Z" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M14 3.8v4.4h4M9.5 12h5M9.5 15.5h5" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                </div>
+                <h3>Aucune demande ne correspond à votre recherche</h3>
+                <p>Modifiez les filtres ou créez une nouvelle demande d’achat pour démarrer le circuit.</p>
+                <a th:href="@{/demandes-achat/nouveau}" class="btn btn--primary">Créer une demande</a>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

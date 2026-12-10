@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Seuils d’approbation')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('approbations')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Seuils d’approbation', 'Configuration du circuit de validation des demandes d’achat')}"></header>
+
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/approbations}" class="back-link">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8"
+                                  stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Retour aux approbations
+                    </a>
+                    <p class="eyebrow">Workflow</p>
+                    <h2>Seuils d’approbation</h2>
+                    <p class="page-head-sub">
+                        Les demandes d’achat sont orientées vers le niveau correspondant à leur total HT.
+                    </p>
+                </div>
+                <span class="badge badge--info">Réservé au Directeur</span>
+            </div>
+
+            <form th:action="@{/approbations/regles}" method="post" th:object="${form}">
+                <section class="card form-card">
+                    <div class="section-head">
+                        <div>
+                            <h3>Matrice des seuils</h3>
+                            <p>
+                                Les tranches sont contiguës : le plafond d’un niveau devient le minimum
+                                du niveau suivant. Le niveau 3 est sans plafond.
+                            </p>
+                        </div>
+                        <span class="section-step">WF</span>
+                    </div>
+
+                    <div class="form-global-error" th:if="${#fields.hasAnyErrors()}">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 8v5M12 16.5v.1M10.3 4.7 3.4 17a1.8 1.8 0 0 0 1.5 2.7h14.2a1.8 1.8 0 0 0 1.5-2.7L13.7 4.7a2 2 0 0 0-3.4 0Z"
+                                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        </svg>
+                        <div>
+                            <p th:each="erreur : ${#fields.allErrors()}" th:text="${erreur}">Erreur</p>
+                        </div>
+                    </div>
+
+                    <div class="table-scroll" style="margin-top: 18px;">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th style="width: 110px;">Niveau</th>
+                                <th>Tranche de montant</th>
+                                <th style="width: 230px;">Plafond</th>
+                                <th style="min-width: 190px;">Rôle approbateur</th>
+                                <th style="width: 150px;">Enchaînement</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ligne, iter : *{regles}">
+                                <td>
+                                    <input type="hidden"
+                                           th:field="*{regles[__${iter.index}__].niveau}">
+                                    <span class="badge badge--info badge--lg"
+                                          th:text="${'N' + (iter.index + 1)}">N1</span>
+                                </td>
+                                <td>
+                                    <strong th:text="${ligne.montantMin != null
+                                        ? 'À partir de ' + #numbers.formatDecimal(ligne.montantMin, 1, 'WHITESPACE', 0, 'COMMA') + ' Ar'
+                                        : '—'}">
+                                        À partir de 0 Ar
+                                    </strong>
+                                    <span class="table-sub"
+                                          th:text="${iter.index == 0
+                                              ? 'Jusqu’au plafond saisi'
+                                              : 'Au-delà du plafond du niveau précédent'}">
+                                        Jusqu’au plafond saisi
+                                    </span>
+                                </td>
+                                <td>
+                                    <label class="field" th:if="${iter.index < 2}">
+                                        <input type="number" min="0.01" step="0.01" required
+                                               th:field="*{regles[__${iter.index}__].montantMax}"
+                                               placeholder="Montant maximum en Ar">
+                                    </label>
+                                    <span class="badge badge--neutral" th:if="${iter.index == 2}">
+                                        Sans plafond
+                                    </span>
+                                </td>
+                                <td>
+                                    <label class="field">
+                                        <select th:field="*{regles[__${iter.index}__].roleApprobateur}"
+                                                required>
+                                            <option value="">Choisir un rôle</option>
+                                            <option th:each="role : ${roles}"
+                                                    th:value="${role}"
+                                                    th:text="${role.libelle}">
+                                                Finance
+                                            </option>
+                                        </select>
+                                    </label>
+                                </td>
+                                <td>
+                                    <label class="checkbox-field">
+                                        <input type="checkbox"
+                                               th:field="*{regles[__${iter.index}__].cumulatif}">
+                                        <span>Cumulatif</span>
+                                    </label>
+                                    <span class="table-sub">
+                                        Ajoute les niveaux inférieurs.
+                                    </span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="form-actions" style="margin-top: 20px;">
+                        <a th:href="@{/approbations}" class="btn btn--ghost">Annuler</a>
+                        <button type="submit" class="btn btn--primary">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="2"
+                                      stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Enregistrer les seuils
+                        </button>
+                    </div>
+                </section>
+
+                <section class="card form-card">
+                    <div class="section-head">
+                        <div>
+                            <h3>Effet du circuit</h3>
+                            <p>Exemple avec les seuils recommandés du cours.</p>
+                        </div>
+                        <span class="section-step">01</span>
+                    </div>
+
+                    <div class="info-grid">
+                        <div>
+                            <dt>N1 ≤ 1 000 000 Ar</dt>
+                            <dd>Validation Finance</dd>
+                            <small class="field-hint">Jusqu’à 1 M Ar de total HT.</small>
+                        </div>
+                        <div>
+                            <dt>N2 ≤ 5 000 000 Ar</dt>
+                            <dd>Finance puis Directeur</dd>
+                            <small class="field-hint">De plus de 1 M Ar à 5 M Ar, les deux niveaux sont cumulés.</small>
+                        </div>
+                        <div>
+                            <dt>N3 &gt; 5 000 000 Ar</dt>
+                            <dd>Finance puis Directeur (N2 et N3)</dd>
+                            <small class="field-hint">Au-delà de 5 M Ar, le circuit complet s’applique.</small>
+                        </div>
+                        <div>
+                            <dt>Séparation des rôles</dt>
+                            <dd>Le créateur est exclu</dd>
+                            <small class="field-hint">Il ne peut jamais approuver ni rejeter sa propre demande.</small>
+                        </div>
+                    </div>
+
+                    <div class="banner banner--warning" style="margin: 18px 0 0;">
+                        <div class="banner-icon">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 8v5M12 16.5v.1M10.3 4.7 3.4 17a1.8 1.8 0 0 0 1.5 2.7h14.2a1.8 1.8 0 0 0 1.5-2.7L13.7 4.7a2 2 0 0 0-3.4 0Z"
+                                      stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <strong>Les modifications s’appliquent immédiatement</strong>
+                            <p>
+                                Les demandes déjà soumises utilisent le rôle configuré pour leur étape
+                                en attente. Vérifiez les seuils avant de modifier un circuit en cours.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+            </form>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

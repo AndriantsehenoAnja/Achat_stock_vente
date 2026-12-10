@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Connexion')}"></head>
+<body class="login-page">
+
+<main class="login-shell">
+    <section class="login-visual">
+        <div class="login-brand">
+            <span class="brand-mark brand-mark--light">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v8.6" stroke="currentColor" stroke-width="1.6"/>
+                </svg>
+            </span>
+            <span>Achat · Stock · Vente</span>
+        </div>
+
+        <div class="login-copy">
+            <p class="eyebrow eyebrow--light">Module Achats</p>
+            <h1>Du besoin exprimé au paiement fournisseur, sans rupture de traçabilité.</h1>
+            <p>
+                Centralisez les demandes d’achat, faites vérifier le budget par la Finance
+                et pilotez les validations N1 / N2 / N3 au même endroit.
+            </p>
+        </div>
+
+        <div class="login-flow">
+            <div class="flow-step">
+                <span class="flow-index">01</span>
+                <div>
+                    <strong>Demandeur</strong>
+                    <span>Article, quantité, centre de coût et justification</span>
+                </div>
+            </div>
+            <div class="flow-separator"></div>
+            <div class="flow-step">
+                <span class="flow-index">02</span>
+                <div>
+                    <strong>Finance</strong>
+                    <span>Contrôle de la disponibilité budgétaire</span>
+                </div>
+            </div>
+            <div class="flow-separator"></div>
+            <div class="flow-step">
+                <span class="flow-index">03</span>
+                <div>
+                    <strong>Direction</strong>
+                    <span>Approbation selon les seuils configurés</span>
+                </div>
+            </div>
+        </div>
+
+        <p class="login-footnote">Une seule chaîne de données fiable pour les achats, les stocks et les ventes.</p>
+    </section>
+
+    <section class="login-panel">
+        <div class="login-card">
+            <div class="login-card-head">
+                <p class="eyebrow">Bienvenue</p>
+                <h2>Connexion</h2>
+                <p>Utilisez votre matricule pour accéder à l’espace Achats.</p>
+            </div>
+
+            <div th:if="${param.error != null}" class="alert alert--error" role="alert">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 8v5M12 16.5v.1M10.3 4.7 3.4 17a1.8 1.8 0 0 0 1.5 2.7h14.2a1.8 1.8 0 0 0 1.5-2.7L13.7 4.7a2 2 0 0 0-3.4 0Z"
+                          stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                </svg>
+                <span>Matricule ou mot de passe incorrect.</span>
+            </div>
+            <div th:if="${param.logout != null}" class="alert alert--success" role="status">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M20 7 9.5 17.5 4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Vous avez été déconnecté.</span>
+            </div>
+
+            <form th:action="@{/login}" method="post" class="login-form">
+                <label class="field">
+                    <span>Matricule</span>
+                    <input type="text" id="username" name="username" autocomplete="username"
+                           placeholder="Ex. U-DEM" required autofocus>
+                </label>
+                <label class="field">
+                    <span>Mot de passe</span>
+                    <input type="password" id="password" name="password" autocomplete="current-password"
+                           placeholder="••••••••" required>
+                </label>
+
+                <button type="submit" class="btn btn--primary btn--full btn--lg">
+                    Se connecter
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </form>
+
+            <div class="demo-access" th:if="${utilisateursDemo != null and !utilisateursDemo.isEmpty()}">
+                <div class="demo-access-title">
+                    <span>Accès de démonstration</span>
+                    <span class="demo-password">mot de passe : <code th:text="${demoPassword}">demo123</code></span>
+                </div>
+                <div class="demo-grid">
+                    <button type="button" class="demo-account"
+                            th:each="u : ${utilisateursDemo}"
+                            th:attr="data-demo-matricule=${u.matricule},data-demo-password=${demoPassword}">
+                        <span class="demo-avatar" th:text="${#strings.substring(u.nom, 0, 1)}">R</span>
+                        <span class="demo-meta">
+                            <strong th:text="${u.matricule}">U-DEM</strong>
+                            <span th:text="${u.role.libelle}">Demandeur</span>
+                        </span>
+                    </button>
+                </div>
+                <p class="demo-hint">Cliquez sur un compte pour remplir le formulaire automatiquement.</p>
+            </div>
+        </div>
+
+        <p class="login-legal">Application de démonstration · Données fictives</p>
+    </section>
+</main>
+
+<script th:src="@{/js/login.js}"></script>
+</body>
+</html>
