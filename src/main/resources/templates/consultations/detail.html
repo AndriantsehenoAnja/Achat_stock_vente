@@ -94,6 +94,15 @@
                 </div>
             </div>
 
+            <div th:if="${bonCommande != null}" class="banner banner--info">
+                <div>
+                    <strong th:text="${'Bon de commande ' + bonCommande.numero}">Bon de commande</strong>
+                    <p th:text="${'Créé pour ' + bonCommande.fournisseur.raisonSociale
+                        + ' — ' + #numbers.formatDecimal(bonCommande.montantTotalTtc, 1, 'WHITESPACE', 2, 'COMMA')
+                        + ' Ar TTC. À envoyer au fournisseur.'}">Bon de commande créé.</p>
+                </div>
+            </div>
+
             <div th:if="${consultation.annulee}" class="banner banner--danger">
                 <div class="banner-icon">
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

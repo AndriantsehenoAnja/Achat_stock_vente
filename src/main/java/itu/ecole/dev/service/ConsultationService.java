@@ -8,6 +8,8 @@ import itu.ecole.dev.dto.ConsultationForm;
 import itu.ecole.dev.dto.ConsultationStatistiques;
 import itu.ecole.dev.dto.LigneProformaForm;
 import itu.ecole.dev.dto.ProformaForm;
+import itu.ecole.dev.entity.BonCommande;
+import itu.ecole.dev.entity.BonCommandeLigne;
 import itu.ecole.dev.entity.Consultation;
 import itu.ecole.dev.entity.ConsultationFournisseur;
 import itu.ecole.dev.entity.DemandeAchat;
@@ -18,11 +20,13 @@ import itu.ecole.dev.entity.ProformaFournisseurLigne;
 import itu.ecole.dev.entity.Utilisateur;
 import itu.ecole.dev.entity.enums.CritereConsultation;
 import itu.ecole.dev.entity.enums.RoleUtilisateur;
+import itu.ecole.dev.entity.enums.StatutBonCommande;
 import itu.ecole.dev.entity.enums.StatutConsultation;
 import itu.ecole.dev.entity.enums.StatutDemandeAchat;
 import itu.ecole.dev.entity.enums.StatutSollicitation;
 import itu.ecole.dev.exception.BusinessException;
 import itu.ecole.dev.repository.ConsultationFournisseurRepository;
+import itu.ecole.dev.repository.BonCommandeRepository;
 import itu.ecole.dev.repository.ConsultationRepository;
 import itu.ecole.dev.repository.DemandeAchatRepository;
 import itu.ecole.dev.repository.FournisseurRepository;
@@ -32,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -52,17 +57,20 @@ public class ConsultationService {
     private final ProformaFournisseurRepository proformaRepository;
     private final DemandeAchatRepository demandeAchatRepository;
     private final FournisseurRepository fournisseurRepository;
+    private final BonCommandeRepository bonCommandeRepository;
 
     public ConsultationService(ConsultationRepository consultationRepository,
                                ConsultationFournisseurRepository consultationFournisseurRepository,
                                ProformaFournisseurRepository proformaRepository,
                                DemandeAchatRepository demandeAchatRepository,
-                               FournisseurRepository fournisseurRepository) {
+                               FournisseurRepository fournisseurRepository,
+                               BonCommandeRepository bonCommandeRepository) {
         this.consultationRepository = consultationRepository;
         this.consultationFournisseurRepository = consultationFournisseurRepository;
         this.proformaRepository = proformaRepository;
         this.demandeAchatRepository = demandeAchatRepository;
         this.fournisseurRepository = fournisseurRepository;
+        this.bonCommandeRepository = bonCommandeRepository;
     }
 
     // ------------------------------------------------------------------
@@ -77,6 +85,10 @@ public class ConsultationService {
     public Consultation trouver(Integer id) {
         return consultationRepository.findDetailById(id)
                 .orElseThrow(() -> new BusinessException("Cette consultation n'existe pas."));
+    }
+
+    public Optional<BonCommande> bonCommandePourDemande(Integer demandeAchatId) {
+        return bonCommandeRepository.trouverPourDemande(demandeAchatId);
     }
 
     public Optional<Consultation> consultationPourDemande(Integer demandeAchatId) {
@@ -395,7 +407,44 @@ public class ConsultationService {
         consultation.setDateCloture(OffsetDateTime.now());
         consultation.setCloturePar(acheteur);
         consultation.setCommentaireDecision(commentaireDecision.trim());
+        creerBonCommande(consultation, retenue, acheteur);
         return consultation;
+    }
+
+    private void creerBonCommande(Consultation consultation,
+                                  ProformaFournisseur proforma,
+                                  Utilisateur acheteur) {
+        DemandeAchat demande = consultation.getDemandeAchat();
+        if (demande.getStatut() != StatutDemandeAchat.APPROUVE) {
+            throw new BusinessException("La demande doit être approuvée avant la création du bon de commande.");
+        }
+        if (bonCommandeRepository.existePourDemande(demande.getId())) {
+            throw new BusinessException("Un bon de commande existe déjà pour cette demande.");
+        }
+
+        BonCommande bonCommande = new BonCommande();
+        bonCommande.setNumero(bonCommandeRepository.prochainNumero());
+        bonCommande.setFournisseur(proforma.getFournisseur());
+        bonCommande.setAcheteur(acheteur);
+        bonCommande.setDateCommande(LocalDateTime.now());
+        bonCommande.setDateLivraisonPrevue(demande.getDateSouhaitee());
+        bonCommande.setConditionsPaiement(proforma.getConditions() == null
+                ? null : proforma.getConditions().substring(0, Math.min(100, proforma.getConditions().length())));
+        bonCommande.setStatut(StatutBonCommande.APPROUVE);
+
+        for (ProformaFournisseurLigne ligneOffre : proforma.getLignes()) {
+            BonCommandeLigne ligneCommande = new BonCommandeLigne();
+            ligneCommande.setDemandeAchatLigne(demande.getLignes().stream()
+                    .filter(ligne -> Objects.equals(ligne.getArticle().getId(), ligneOffre.getArticle().getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new BusinessException("Une ligne de l'offre ne correspond pas à la demande.")));
+            ligneCommande.setArticle(ligneOffre.getArticle());
+            ligneCommande.setQuantiteCommandee(ligneOffre.getQuantite());
+            ligneCommande.setPrixUnitaireHt(ligneOffre.getPrixUnitaireHt());
+            ligneCommande.setTauxTva(ligneOffre.getTauxTvaEffectif());
+            bonCommande.addLigne(ligneCommande);
+        }
+        bonCommandeRepository.save(bonCommande);
     }
 
     // ------------------------------------------------------------------

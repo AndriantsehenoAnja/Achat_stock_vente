@@ -179,6 +179,8 @@ public class ConsultationController {
         }
 
         model.addAttribute("consultation", consultation);
+        model.addAttribute("bonCommande", consultationService
+                .bonCommandePourDemande(consultation.getDemandeAchat().getId()).orElse(null));
         model.addAttribute("sollicitations", sollicitations);
         model.addAttribute("proformas", proformas);
         model.addAttribute("comparaison", comparaison);
@@ -301,7 +303,7 @@ public class ConsultationController {
                     id, principal.getUtilisateur(), proformaId, commentaireDecision);
             redirectAttributes.addFlashAttribute("success",
                     "La consultation " + consultation.getNumero()
-                            + " est clôturée. La pro-forma retenue servira de base au bon de commande.");
+                            + " est clôturée. Le bon de commande a été créé et est prêt à être envoyé au fournisseur.");
         } catch (BusinessException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         }
