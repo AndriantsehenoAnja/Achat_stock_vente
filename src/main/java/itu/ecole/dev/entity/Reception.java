@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +42,13 @@ public class Reception {
 
     @Column(name = "date_reception", nullable = false)
     private LocalDateTime dateReception;
+
+    @Column(name = "date_validation")
+    private OffsetDateTime dateValidation;
+
+    @ManyToOne
+    @JoinColumn(name = "validee_par_id")
+    private Utilisateur valideePar;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "statut", nullable = false, length = 20)
@@ -105,6 +113,14 @@ public class Reception {
     public void setDateReception(LocalDateTime dateReception) {
         this.dateReception = dateReception;
     }
+
+    public OffsetDateTime getDateValidation() { return dateValidation; }
+
+    public void setDateValidation(OffsetDateTime dateValidation) { this.dateValidation = dateValidation; }
+
+    public Utilisateur getValideePar() { return valideePar; }
+
+    public void setValideePar(Utilisateur valideePar) { this.valideePar = valideePar; }
 
     public StatutReception getStatut() {
         return statut;

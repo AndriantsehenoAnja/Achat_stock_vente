@@ -35,6 +35,38 @@ public interface BonCommandeRepository extends JpaRepository<BonCommande, Intege
             """)
     Optional<BonCommande> findDetailById(@Param("id") Integer id);
 
+    @Query("""
+            select distinct bc from BonCommande bc
+            join fetch bc.fournisseur
+            left join fetch bc.lignes l
+            left join fetch l.article
+            where bc.statut in (itu.ecole.dev.entity.enums.StatutBonCommande.APPROUVE,
+                                itu.ecole.dev.entity.enums.StatutBonCommande.PARTIELLEMENT_RECU)
+            order by bc.dateCommande desc
+            """)
+    List<BonCommande> findRecevables();
+
+    @Query("""
+            select distinct bc from BonCommande bc
+            join fetch bc.fournisseur
+            left join fetch bc.lignes l
+            left join fetch l.article
+            where bc.id = :id
+              and bc.statut in (itu.ecole.dev.entity.enums.StatutBonCommande.APPROUVE,
+                                itu.ecole.dev.entity.enums.StatutBonCommande.PARTIELLEMENT_RECU)
+            """)
+    Optional<BonCommande> findRecevableById(@Param("id") Integer id);
+
+    @Query("""
+            select distinct bc from BonCommande bc
+            join fetch bc.fournisseur
+            join fetch bc.acheteur
+            left join fetch bc.lignes l
+            left join fetch l.article
+            where bc.id = :id
+            """)
+    Optional<BonCommande> findWithLinesById(@Param("id") Integer id);
+
     Optional<BonCommande> findByNumero(String numero);
 
     List<BonCommande> findByStatut(StatutBonCommande statut);

@@ -7,13 +7,14 @@ Le parcours métier de bout en bout est décrit dans [README_FLUX.md](README_FLU
 
 ## Module Achat
 
-Le schéma PostgreSQL du module achat est défini par quatre migrations Flyway :
+Le schéma PostgreSQL du module achat est défini par cinq migrations SQL :
 
 ```text
-src/main/resources/db/migration/V1__init.sql                    # tables et référentiels
-src/main/resources/db/migration/V2__controles.sql               # règles métier, index, vues, audit
-src/main/resources/db/migration/V3__donnees_demonstration.sql   # comptes, centres et articles de démo
-src/main/resources/db/migration/V4__consultation.sql            # consultations, pro-formas, fournisseurs de démo
+migration/V1__init.sql                    # tables et référentiels
+migration/V2__controles.sql               # règles métier, index, vues, audit
+migration/V3__donnees_demonstration.sql   # comptes, centres et articles de démo
+migration/V4__consultation.sql            # consultations, pro-formas, fournisseurs de démo
+migration/V5__reception_depots.sql        # dépôts stock / quarantaine et mouvements par lot
 ```
 
 Il couvre le circuit complet :
@@ -124,6 +125,33 @@ Cycle de vie : `OUVERTE -> CLOTUREE` ou `ANNULEE`. Une seule consultation peut
 être ouverte à la fois pour une même DA ; au moins deux pro-formas reçues sont
 nécessaires pour clôturer.
 
+### Interface web de réception et contrôle qualité
+
+Le magasinier prépare une réception à partir d'un BC approuvé ou partiellement
+reçu. Il enregistre le BL fournisseur, les quantités reçues et acceptées, le
+dépôt de stock, le lot, la péremption et le motif de refus éventuel.
+
+- la quantité refusée est calculée comme `reçue - acceptée` et isolée au dépôt
+  de quarantaine ;
+- la validation crée les mouvements de stock par article, dépôt et lot ;
+- seule la quantité acceptée augmente le reçu accepté du BC ; les quantités
+  refusées restent en quarantaine jusqu'à leur retour ou traitement ;
+- un BC passe à `PARTIELLEMENT_RECU` ou `CLOTURE` selon les quantités acceptées ;
+- les brouillons sont modifiables/supprimables par un Magasinier, tandis qu'une
+  réception validée est immuable ;
+- un même numéro de BL ne peut être utilisé deux fois pour le même BC.
+
+| Écran | URL | Rôles concernés |
+|---|---|---|
+| Liste des réceptions | `/receptions` | tous |
+| Préparer une réception | `/receptions/nouveau?bonCommandeId={id}` | Magasinier |
+| Détail du contrôle | `/receptions/{id}` | tous |
+| Modifier un brouillon | `GET/POST /receptions/{id}/modifier` et `/receptions/{id}` | Magasinier |
+| Valider le contrôle | `POST /receptions/{id}/valider` | Magasinier |
+
+Cycle de vie : `BROUILLON -> VALIDEE`. La migration V5 fournit un dépôt de stock
+et un dépôt de quarantaine de démonstration si ces codes n'existent pas encore.
+
 ### Tables principales
 
 | Domaine | Tables |
@@ -231,7 +259,9 @@ référentiel existant.
 
 La migration `V4__consultation.sql` ajoute cinq fournisseurs de démonstration
 pour la consultation : `FRS-MINOT`, `FRS-OCEAN`, `FRS-COOP`, `FRS-SUD` et
-`FRS-EXPRESS`, avec des délais et conditions de paiement différents.
+`FRS-EXPRESS`, avec des délais et conditions de paiement différents. La
+migration `V5__reception_depots.sql` ajoute les dépôts `DEPOT-STOCK` et
+`DEPOT-QUARANTAINE`.
 
 Scénario de test rapide : connectez-vous avec `U-DEM`, créez une demande puis
 soumettez-la ; connectez-vous avec `U-COM` pour vérifier le budget et valider le
@@ -246,19 +276,20 @@ retenant la meilleure.
 
 ```bash
 createdb achat_stock_vente
-psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f src/main/resources/db/migration/V1__init.sql
-psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f src/main/resources/db/migration/V2__controles.sql
-psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f src/main/resources/db/migration/V3__donnees_demonstration.sql
-psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f src/main/resources/db/migration/V4__consultation.sql
+psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f migration/V1__init.sql
+psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f migration/V2__controles.sql
+psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f migration/V3__donnees_demonstration.sql
+psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f migration/V4__consultation.sql
+psql -d achat_stock_vente -v ON_ERROR_STOP=1 -f migration/V5__reception_depots.sql
 ```
 
-Après une création manuelle complète (V1 à V4), démarrez avec Flyway désactivé
-ou en indiquant que le schéma est déjà en version 4 :
+Après une création manuelle complète (V1 à V5), démarrez avec Flyway désactivé
+ou en indiquant que le schéma est déjà en version 5 :
 
 ```bash
 SPRING_FLYWAY_ENABLED=false ./mvnw spring-boot:run
 # ou
-SPRING_FLYWAY_BASELINE_VERSION=4 ./mvnw spring-boot:run
+SPRING_FLYWAY_BASELINE_VERSION=5 ./mvnw spring-boot:run
 ```
 
 La configuration par défaut (`baseline-version=1`) est prévue pour une base dont

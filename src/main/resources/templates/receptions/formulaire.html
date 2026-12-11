@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Contrôle d’une livraison')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('receptions')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Contrôle de livraison', 'Saisissez les quantités constatées sur le bon de livraison')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+            <div class="page-head">
+                <div><a th:href="@{/receptions}" class="back-link">Retour aux réceptions</a>
+                    <h2 th:text="${edition} ? 'Modifier ' + reception.numero : 'Préparer une réception'">Préparer une réception</h2>
+                    <p class="page-head-sub" th:text="${'BC ' + bonCommande.numero + ' — ' + bonCommande.fournisseur.raisonSociale}">Bon de commande</p>
+                </div><span class="badge badge--draft">Brouillon</span>
+            </div>
+            <div class="form-global-error" th:if="${erreur != null}" th:text="${erreur}">Erreur</div>
+            <div class="banner banner--warning" th:if="${!quarantaineDisponible}">
+                <strong>Dépôt de quarantaine absent</strong><p>La réception ne peut pas enregistrer de quantité refusée tant qu'un dépôt de quarantaine n'est pas configuré.</p>
+            </div>
+            <form th:action="${edition} ? @{/receptions/{id}(id=${reception.id})} : @{/receptions}" method="post" th:object="${form}" class="da-form">
+                <input type="hidden" th:field="*{bonCommandeId}">
+                <section class="card form-card">
+                    <label class="field"><span>Numéro du bon de livraison fournisseur <em>*</em></span>
+                        <input type="text" th:field="*{numeroBlFournisseur}" maxlength="50" required placeholder="Ex. BL-FOUR-2026-015">
+                    </label>
+                </section>
+                <section class="card table-card">
+                    <div class="section-head"><div><h3>Contrôle des articles</h3>
+                        <p>Saisissez les quantités réellement reçues et acceptées. La différence est refusée et placée en quarantaine.</p></div></div>
+                    <div class="table-scroll"><table class="data-table">
+                        <thead><tr><th>Article / lot</th><th>Commandé</th><th>Reliquat accepté</th><th>Reçu</th><th>Accepté</th><th>Dépôt stock</th><th>Lot</th><th>Péremption</th><th>Motif refus</th></tr></thead>
+                        <tbody><tr th:each="bcLigne, iter : ${bonCommande.lignes}">
+                            <td><strong th:text="${bcLigne.article.reference}">REF</strong><br><span th:text="${bcLigne.article.designation}">Article</span></td>
+                            <td th:text="${#numbers.formatDecimal(bcLigne.quantiteCommandee, 1, 'WHITESPACE', 2, 'COMMA')}">0</td>
+                            <td th:text="${#numbers.formatDecimal(bcLigne.quantiteCommandee - bcLigne.quantiteRecueAcceptee, 1, 'WHITESPACE', 2, 'COMMA')}">0</td>
+                            <td><input type="hidden" th:field="*{lignes[__${iter.index}__].bonCommandeLigneId}">
+                                <input type="number" min="0" step="0.01" required th:field="*{lignes[__${iter.index}__].quantiteRecue}" aria-label="Quantité réellement reçue"></td>
+                            <td><input type="number" min="0" step="0.01" required th:field="*{lignes[__${iter.index}__].quantiteAcceptee}" aria-label="Quantité acceptée"></td>
+                            <td><select th:field="*{lignes[__${iter.index}__].depotId}">
+                                <option value="">Choisir</option><option th:each="d : ${depotsStock}" th:value="${d.id}" th:text="${d.code + ' — ' + d.nom}">Dépôt</option>
+                            </select></td>
+                            <td><input type="text" maxlength="50" th:field="*{lignes[__${iter.index}__].numeroLot}" placeholder="N° lot"></td>
+                            <td><input type="date" th:field="*{lignes[__${iter.index}__].datePeremption}"></td>
+                            <td><input type="text" th:field="*{lignes[__${iter.index}__].motifRefus}" placeholder="Obligatoire si refus"></td>
+                        </tr></tbody>
+                    </table></div>
+                    <p class="field-hint" style="padding: 0 1.25rem 1rem">Règle de contrôle : quantité reçue = quantité acceptée + quantité refusée. Un numéro de lot est obligatoire pour les articles suivis par lot.</p>
+                </section>
+                <div class="form-actions">
+                    <a th:href="@{/receptions}" class="btn btn--ghost">Annuler</a>
+                    <button type="submit" class="btn btn--primary">Enregistrer le brouillon</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

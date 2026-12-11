@@ -12,4 +12,6 @@ public interface DepotRepository extends JpaRepository<Depot, Integer> {
     Optional<Depot> findByCode(String code);
 
     List<Depot> findByEstQuarantaineTrue();
+
+    List<Depot> findByEstQuarantaineFalse();
 }

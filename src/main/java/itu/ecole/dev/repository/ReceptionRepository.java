@@ -6,11 +6,40 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface ReceptionRepository extends JpaRepository<Reception, Integer> {
 
     boolean existsByBonCommandeId(Integer bonCommandeId);
+
+    @Query(value = "select prochain_numero_document('RECEPTION', 'REC')", nativeQuery = true)
+    String prochainNumero();
+
+    @Query("""
+            select distinct r from Reception r
+            join fetch r.bonCommande bc
+            join fetch bc.fournisseur
+            join fetch r.magasinier
+            order by r.dateReception desc, r.id desc
+            """)
+    List<Reception> findAllDetails();
+
+    @Query("""
+            select distinct r from Reception r
+            join fetch r.bonCommande bc
+            join fetch bc.fournisseur
+            join fetch r.magasinier
+            left join fetch r.valideePar
+            left join fetch r.lignes l
+            left join fetch l.bonCommandeLigne bl
+            left join fetch bl.article
+            left join fetch l.article a
+            left join fetch l.depotDestination
+            where r.id = :id
+            """)
+    Optional<Reception> findDetailById(@Param("id") Integer id);
 
     Optional<Reception> findByNumero(String numero);
 

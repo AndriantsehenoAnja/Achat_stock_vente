@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail de la réception')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('receptions')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Réception fournisseur', 'Résultat du contrôle de livraison')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+            <div class="page-head">
+                <div><a th:href="@{/receptions}" class="back-link">Retour aux réceptions</a>
+                    <p class="eyebrow">Contrôle qualité · <span th:text="${reception.bonCommande.numero}">BC</span></p>
+                    <h2 th:text="${reception.numero}">REC</h2>
+                    <p class="page-head-sub" th:text="${reception.bonCommande.fournisseur.raisonSociale + ' — BL ' + reception.numeroBlFournisseur}">Fournisseur</p>
+                </div>
+                <div class="form-actions" th:if="${peutGerer}">
+                    <a th:href="@{/receptions/{id}/modifier(id=${reception.id})}" class="btn btn--secondary">Modifier</a>
+                    <form th:action="@{/receptions/{id}/valider(id=${reception.id})}" method="post"
+                          onsubmit="return confirm('Valider le contrôle ? Les mouvements de stock seront créés.')">
+                        <button type="submit" class="btn btn--primary">Valider la réception</button>
+                    </form>
+                    <form th:action="@{/receptions/{id}/supprimer(id=${reception.id})}" method="post" onsubmit="return confirm('Supprimer ce brouillon ?')">
+                        <button type="submit" class="btn btn--danger-ghost">Supprimer</button>
+                    </form>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card"><span class="stat-label">Bon de commande</span><strong class="stat-value" th:text="${reception.bonCommande.numero}">BC</strong><span class="stat-caption" th:text="${reception.bonCommande.statut}">Statut</span></div>
+                <div class="stat-card"><span class="stat-label">Bon de livraison</span><strong class="stat-value" th:text="${reception.numeroBlFournisseur}">BL</strong><span class="stat-caption" th:text="${#temporals.format(reception.dateReception, 'dd/MM/yyyy HH:mm')}">Date</span></div>
+                <div class="stat-card"><span class="stat-label">Contrôlée par</span><strong class="stat-value" th:text="${reception.valideePar == null ? '—' : reception.valideePar.nom}">Magasinier</strong><span class="stat-caption" th:text="${reception.dateValidation == null ? 'En attente de validation' : #temporals.format(reception.dateValidation, 'dd/MM/yyyy HH:mm')}">Validation</span></div>
+                <div class="stat-card" th:classappend="${reception.statut.name() == 'VALIDEE'} ? 'stat-card--approved' : ''"><span class="stat-label">Statut réception</span><strong class="stat-value" th:text="${reception.statut}">BROUILLON</strong><span class="stat-caption">Les mouvements sont uniques par réception, article, dépôt et lot.</span></div>
+            </section>
+
+            <section class="card table-card">
+                <div class="section-head"><div><h3>Lignes contrôlées</h3><p>Les produits refusés sont isolés dans le dépôt de quarantaine.</p></div></div>
+                <div class="table-scroll"><table class="data-table">
+                    <thead><tr><th>Article</th><th>Quantité reçue</th><th>Acceptée</th><th>Refusée</th><th>Dépôt</th><th>Lot / péremption</th><th>Motif de refus</th></tr></thead>
+                    <tbody><tr th:each="ligne : ${reception.lignes}">
+                        <td><strong th:text="${ligne.article.reference}">REF</strong><br><span th:text="${ligne.article.designation}">Article</span></td>
+                        <td th:text="${#numbers.formatDecimal(ligne.quantiteRecue, 1, 'WHITESPACE', 2, 'COMMA')}">0</td>
+                        <td th:text="${#numbers.formatDecimal(ligne.quantiteAcceptee, 1, 'WHITESPACE', 2, 'COMMA')}">0</td>
+                        <td th:text="${#numbers.formatDecimal(ligne.quantiteRefusee, 1, 'WHITESPACE', 2, 'COMMA')}">0</td>
+                        <td><span th:text="${ligne.depotDestination.nom}">Dépôt</span>
+                            <span class="badge badge--warn" th:if="${ligne.depotDestination.estQuarantaine}">Quarantaine</span></td>
+                        <td><span th:text="${ligne.numeroLot == null ? '—' : ligne.numeroLot}">Lot</span><br>
+                            <small th:text="${ligne.datePeremption == null ? '' : #temporals.format(ligne.datePeremption, 'dd/MM/yyyy')}">Péremption</small></td>
+                        <td th:text="${ligne.motifRefus == null ? '—' : ligne.motifRefus}">Motif</td>
+                    </tr></tbody>
+                </table></div>
+            </section>
+            <div class="banner banner--info" th:if="${reception.statut.name() == 'BROUILLON'}">
+                <strong>Aucun stock n'a encore été modifié</strong>
+                <p>La validation crée les entrées de stock disponible et de quarantaine. Le brouillon peut encore être corrigé.</p>
+            </div>
+            <div class="banner banner--info" th:if="${reception.statut.name() == 'VALIDEE'}">
+                <strong>Contrôle validé</strong>
+                <p>Les quantités acceptées sont en stock disponible. Les quantités refusées restent isolées en quarantaine jusqu'à leur retour fournisseur ou traitement.</p>
+            </div>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

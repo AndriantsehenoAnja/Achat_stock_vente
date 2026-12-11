@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Réceptions fournisseurs')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('receptions')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Réceptions fournisseurs', 'Contrôlez chaque livraison avant son entrée en stock')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+            <div class="page-head">
+                <div><p class="eyebrow">Stock · Approvisionnements</p><h2>Réceptions et contrôle qualité</h2>
+                    <p class="page-head-sub">Les quantités acceptées entrent en stock à la validation. Les refusées sont isolées en quarantaine.</p></div>
+            </div>
+
+            <section class="card filter-card" th:if="${!bonsCommande.isEmpty() and currentUser.role.name() == 'MAGASINIER'}">
+                <form th:action="@{/receptions/nouveau}" method="get" class="filters">
+                    <label class="field field--inline field--search"><span>Créer une réception depuis un bon de commande</span>
+                        <select name="bonCommandeId" required>
+                            <option value="">Sélectionner un BC à recevoir</option>
+                            <option th:each="bc : ${bonsCommande}" th:value="${bc.id}"
+                                    th:text="${bc.numero + ' — ' + bc.fournisseur.raisonSociale + ' (' + bc.statut + ')'}">BC</option>
+                        </select>
+                    </label>
+                    <div class="filter-actions"><button type="submit" class="btn btn--primary">Préparer la réception</button></div>
+                </form>
+            </section>
+
+            <section class="card table-card" th:if="${!receptions.isEmpty()}">
+                <div class="table-scroll"><table class="data-table">
+                    <thead><tr><th>Réception</th><th>Bon de commande</th><th>Fournisseur</th><th>BL fournisseur</th><th>Date</th><th>Magasinier</th><th>Statut</th><th></th></tr></thead>
+                    <tbody><tr th:each="r : ${receptions}">
+                        <td><a class="table-link" th:href="@{/receptions/{id}(id=${r.id})}" th:text="${r.numero}">REC</a></td>
+                        <td th:text="${r.bonCommande.numero}">BC</td>
+                        <td th:text="${r.bonCommande.fournisseur.raisonSociale}">Fournisseur</td>
+                        <td th:text="${r.numeroBlFournisseur}">BL</td>
+                        <td th:text="${#temporals.format(r.dateReception, 'dd/MM/yyyy HH:mm')}">Date</td>
+                        <td th:text="${r.magasinier.nom}">Magasinier</td>
+                        <td><span class="badge" th:text="${r.statut}">BROUILLON</span></td>
+                        <td><a th:href="@{/receptions/{id}(id=${r.id})}" class="btn btn--ghost btn--sm">Détail</a></td>
+                    </tr></tbody>
+                </table></div>
+            </section>
+            <section class="card empty-state" th:if="${receptions.isEmpty()}">
+                <h3>Aucune réception enregistrée</h3><p>Les BC approuvés et partiellement reçus apparaîtront ici.</p>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -64,6 +64,15 @@
             <span class="nav-pill">BC</span>
         </a>
 
+        <a th:href="@{/receptions}" class="nav-link"
+           th:classappend="${actif == 'receptions'} ? 'is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3.5 7h17v13h-17zM7 7V4h10v3M7 12h4M7 16h7M17 12l1.5 1.5L21 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Réceptions</span>
+            <span class="nav-pill">REC</span>
+        </a>
+
         <!-- <a href="#" class="nav-link is-disabled" aria-disabled="true" tabindex="-1">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M3.5 5.5h2l1.8 8.3h10.9l2-6.3H6.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>

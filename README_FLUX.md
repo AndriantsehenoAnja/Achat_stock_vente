@@ -132,7 +132,7 @@ restant dus.
 | Consultation et pro-forma | Aucun |
 | Création / approbation d'un BC | Aucun |
 | Réception en brouillon | Aucun |
-| Validation d'une réception | Ajoute au stock uniquement les quantités acceptées |
+| Validation d'une réception | Rend les quantités acceptées disponibles ; enregistre les refusées dans le dépôt de quarantaine |
 | Retour fournisseur validé | Diminue le stock concerné selon les mouvements enregistrés |
 
 ## État de l'implémentation
@@ -142,7 +142,8 @@ restant dus.
 | Demandes d'achat et approbations | Interface web et règles métier disponibles |
 | Consultations et pro-formas | Interface web disponible ; la clôture génère le BC |
 | Bons de commande | Liste, détail et gestion des brouillons disponibles ; les BC issus d'une consultation sont approuvés automatiquement |
-| Réceptions, stock, factures, rapprochement, paiements, retours et avoirs | Tables, contraintes et fonctions de base de données présentes ; les écrans et services métier complets restent à développer |
+| Réceptions et contrôle qualité | Écran et services disponibles pour les brouillons, le contrôle BL, l'acceptation/refus, la quarantaine et la validation des mouvements de stock |
+| Factures, rapprochement, paiements, retours et avoirs | Tables, contraintes et fonctions de base de données présentes ; les écrans et services métier restent à développer |
 
 Les statuts et contrôles des dernières étapes décrivent donc le flux métier visé
 et les règles présentes dans la base. Ils ne signifient pas que toutes ces
@@ -156,6 +157,7 @@ opérations sont déjà accessibles dans l'interface.
 | Approbations et règles | `/approbations` et `/approbations/regles` |
 | Consultations fournisseurs | `/consultations` |
 | Bons de commande | `/bons-commande` |
+| Réceptions et contrôle qualité | `/receptions` |
 
 Pour les migrations, les comptes de démonstration et le démarrage de
 l'application, voir le [README principal](README.md).
