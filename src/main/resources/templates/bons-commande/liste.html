@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bons de commande')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('bons-commande')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Bons de commande', 'Suivez les engagements fournisseurs issus des demandes approuvées')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Achats</p>
+                    <h2>Bons de commande</h2>
+                    <p class="page-head-sub">Les brouillons sont modifiables. Un BC approuvé constitue un engagement ferme et ne modifie pas le stock.</p>
+                </div>
+            </div>
+
+            <section class="card filter-card" th:if="${!demandesDisponibles.isEmpty() and currentUser.role.name() == 'ACHETEUR'}">
+                <form th:action="@{/bons-commande/nouveau}" method="get" class="filters">
+                    <label class="field field--inline field--search">
+                        <span>Créer un BC depuis une demande approuvée</span>
+                        <select name="demandeAchatId" required>
+                            <option value="">Sélectionner une demande</option>
+                            <option th:each="da : ${demandesDisponibles}" th:value="${da.id}"
+                                    th:text="${da.numero + ' — ' + da.demandeur.nom}">DA</option>
+                        </select>
+                    </label>
+                    <div class="filter-actions"><button type="submit" class="btn btn--primary">Créer un brouillon</button></div>
+                </form>
+            </section>
+
+            <section class="card table-card" th:if="${!bonsCommande.isEmpty()}">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>Bon de commande</th><th>Fournisseur</th><th>Acheteur</th><th>Date</th><th>Livraison prévue</th><th>Montant TTC</th><th>Statut</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="bc : ${bonsCommande}">
+                            <td><a class="table-link" th:href="@{/bons-commande/{id}(id=${bc.id})}" th:text="${bc.numero}">BC</a></td>
+                            <td th:text="${bc.fournisseur.raisonSociale}">Fournisseur</td>
+                            <td th:text="${bc.acheteur.nom}">Acheteur</td>
+                            <td th:text="${#temporals.format(bc.dateCommande, 'dd/MM/yyyy')}">Date</td>
+                            <td th:text="${bc.dateLivraisonPrevue == null ? '—' : #temporals.format(bc.dateLivraisonPrevue, 'dd/MM/yyyy')}">Date</td>
+                            <td th:text="${#numbers.formatDecimal(bc.montantTotalTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td><span class="badge" th:text="${bc.statut}">STATUT</span></td>
+                            <td><a th:href="@{/bons-commande/{id}(id=${bc.id})}" class="btn btn--ghost btn--sm">Détail</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="card empty-state" th:if="${bonsCommande.isEmpty()}">
+                <h3>Aucun bon de commande</h3>
+                <p>Un acheteur peut créer un brouillon depuis une demande approuvée sans BC existant.</p>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

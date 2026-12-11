@@ -55,6 +55,15 @@
             <span class="nav-pill">CF</span>
         </a>
 
+        <a th:href="@{/bons-commande}" class="nav-link"
+           th:classappend="${actif == 'bons-commande'} ? 'is-active' : ''">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 4.5h14v15H5zM8 8h8M8 11.5h8M8 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span>Bons de commande</span>
+            <span class="nav-pill">BC</span>
+        </a>
+
         <a href="#" class="nav-link is-disabled" aria-disabled="true" tabindex="-1">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M3.5 5.5h2l1.8 8.3h10.9l2-6.3H6.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>

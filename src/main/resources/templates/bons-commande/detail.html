@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail du bon de commande')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('bons-commande')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Bon de commande', 'Consultez les lignes et le statut de l’engagement')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/bons-commande}" class="back-link">Retour à la liste</a>
+                    <p class="eyebrow">Bon de commande</p>
+                    <h2 th:text="${bonCommande.numero}">BC-2026-0001</h2>
+                    <p class="page-head-sub" th:text="${bonCommande.fournisseur.raisonSociale}">Fournisseur</p>
+                </div>
+                <div class="form-actions" th:if="${peutGerer}">
+                    <a th:href="@{/bons-commande/{id}/modifier(id=${bonCommande.id})}" class="btn btn--secondary">Modifier</a>
+                    <form th:action="@{/bons-commande/{id}/supprimer(id=${bonCommande.id})}" method="post" onsubmit="return confirm('Supprimer ce brouillon ?')">
+                        <button type="submit" class="btn btn--danger">Supprimer</button>
+                    </form>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card"><span class="stat-label">Statut</span><strong class="stat-value" th:text="${bonCommande.statut}">BROUILLON</strong><span class="stat-caption">version <span th:text="${bonCommande.version}">1</span></span></div>
+                <div class="stat-card"><span class="stat-label">Date de commande</span><strong class="stat-value" th:text="${#temporals.format(bonCommande.dateCommande, 'dd/MM/yyyy')}">Date</strong><span class="stat-caption" th:text="${'Par ' + bonCommande.acheteur.nom}">Acheteur</span></div>
+                <div class="stat-card"><span class="stat-label">Livraison prévue</span><strong class="stat-value" th:text="${bonCommande.dateLivraisonPrevue == null ? '—' : #temporals.format(bonCommande.dateLivraisonPrevue, 'dd/MM/yyyy')}">Date</strong><span class="stat-caption" th:text="${bonCommande.conditionsPaiement == null ? 'Conditions non précisées' : bonCommande.conditionsPaiement}">Conditions</span></div>
+                <div class="stat-card stat-card--approved"><span class="stat-label">Total TTC</span><strong class="stat-value" th:text="${#numbers.formatDecimal(bonCommande.montantTotalTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong><span class="stat-caption" th:text="${'HT ' + #numbers.formatDecimal(bonCommande.montantTotalHt, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">HT</span></div>
+            </section>
+
+            <section class="card table-card">
+                <div class="section-head"><div><h3>Lignes du bon de commande</h3><p th:text="${bonCommande.lignes.size() + ' article(s)'}">Articles</p></div></div>
+                <div class="table-scroll"><table class="data-table">
+                    <thead><tr><th>Article</th><th>Quantité</th><th>Prix unitaire HT</th><th>TVA</th><th>Montant TTC</th></tr></thead>
+                    <tbody>
+                    <tr th:each="ligne : ${bonCommande.lignes}">
+                        <td><strong th:text="${ligne.article.reference}">REF</strong><br><span th:text="${ligne.article.designation}">Article</span></td>
+                        <td th:text="${#numbers.formatDecimal(ligne.quantiteCommandee, 1, 'WHITESPACE', 2, 'COMMA')}">1</td>
+                        <td th:text="${#numbers.formatDecimal(ligne.prixUnitaireHt, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                        <td th:text="${#numbers.formatDecimal(ligne.tauxTva, 1, 'WHITESPACE', 2, 'COMMA') + '%'}">20%</td>
+                        <td th:text="${#numbers.formatDecimal(ligne.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                    </tr>
+                    </tbody>
+                </table></div>
+            </section>
+            <div class="banner banner--info" th:if="${bonCommande.statut.name() != 'BROUILLON'}">
+                <strong>Engagement fournisseur</strong>
+                <p>Ce bon de commande est engagé. Il est conservé en consultation seule; sa création n’a aucun effet sur le stock physique.</p>
+            </div>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

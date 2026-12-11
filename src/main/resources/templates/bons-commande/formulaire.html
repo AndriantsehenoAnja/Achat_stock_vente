@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bon de commande')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('bons-commande')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Bon de commande', 'Préparez les conditions de l’engagement fournisseur')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/bons-commande}" class="back-link">Retour aux bons de commande</a>
+                    <h2 th:text="${edition} ? 'Modifier le brouillon ' + bonCommande.numero : 'Nouveau bon de commande'">Nouveau BC</h2>
+                    <p class="page-head-sub" th:if="${demande != null}" th:text="${'Demande approuvée ' + demande.numero + ' — les quantités sont reprises de la demande.'}">Demande approuvée</p>
+                </div>
+                <span class="badge badge--draft">Brouillon</span>
+            </div>
+
+            <div class="form-global-error" th:if="${erreur != null}" th:text="${erreur}">Erreur</div>
+            <form th:action="${edition} ? @{/bons-commande/{id}(id=${bonCommande.id})} : @{/bons-commande}" method="post" th:object="${form}" class="da-form">
+                <input type="hidden" th:field="*{demandeAchatId}">
+                <section class="card form-card">
+                    <div class="form-grid form-grid--2">
+                        <label class="field"><span>Fournisseur retenu <em>*</em></span>
+                            <select th:field="*{fournisseurId}" required>
+                                <option value="">Sélectionner un fournisseur</option>
+                                <option th:each="f : ${fournisseurs}" th:value="${f.id}" th:text="${f.raisonSociale}" th:selected="${form.fournisseurId == f.id}">Fournisseur</option>
+                            </select>
+                        </label>
+                        <label class="field"><span>Date de livraison prévue <em>*</em></span>
+                            <input type="date" th:field="*{dateLivraisonPrevue}" required>
+                        </label>
+                    </div>
+                    <label class="field"><span>Conditions de paiement</span>
+                        <input type="text" th:field="*{conditionsPaiement}" maxlength="100" placeholder="Ex. paiement à 30 jours">
+                    </label>
+                </section>
+
+                <section class="card table-card" th:if="${demande != null}">
+                    <div class="section-head"><div><h3>Articles commandés</h3><p>Les quantités suivent la DA approuvée. Saisissez le prix unitaire HT retenu.</p></div></div>
+                    <div class="table-scroll"><table class="data-table">
+                        <thead><tr><th>Article</th><th>Quantité</th><th>TVA</th><th>Prix unitaire HT (Ar)</th></tr></thead>
+                        <tbody><tr th:each="daLigne, iter : ${demande.lignes}">
+                            <td><strong th:text="${daLigne.article.reference}">REF</strong><br><span th:text="${daLigne.article.designation}">Article</span></td>
+                            <td th:text="${#numbers.formatDecimal(daLigne.quantiteDemandee, 1, 'WHITESPACE', 2, 'COMMA')}">1</td>
+                            <td th:text="${#numbers.formatDecimal(daLigne.tauxTva, 1, 'WHITESPACE', 2, 'COMMA') + '%'}">20%</td>
+                            <td>
+                                <input type="hidden" th:field="*{lignes[__${iter.index}__].demandeAchatLigneId}">
+                                <input type="number" min="0.01" step="0.01" required th:field="*{lignes[__${iter.index}__].prixUnitaireHt}" aria-label="Prix unitaire HT">
+                            </td>
+                        </tr></tbody>
+                    </table></div>
+                </section>
+                <div class="form-actions">
+                    <a th:href="@{/bons-commande}" class="btn btn--ghost">Annuler</a>
+                    <button type="submit" class="btn btn--primary">Enregistrer le brouillon</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

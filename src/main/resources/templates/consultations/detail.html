@@ -101,6 +101,7 @@
                         + ' — ' + #numbers.formatDecimal(bonCommande.montantTotalTtc, 1, 'WHITESPACE', 2, 'COMMA')
                         + ' Ar TTC. À envoyer au fournisseur.'}">Bon de commande créé.</p>
                 </div>
+                <a th:href="@{/bons-commande/{id}(id=${bonCommande.id})}" class="btn btn--secondary">Ouvrir le BC</a>
             </div>
 
             <div th:if="${consultation.annulee}" class="banner banner--danger">

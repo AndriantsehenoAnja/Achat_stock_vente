@@ -10,6 +10,8 @@ import java.util.Optional;
 @Repository
 public interface ReceptionRepository extends JpaRepository<Reception, Integer> {
 
+    boolean existsByBonCommandeId(Integer bonCommandeId);
+
     Optional<Reception> findByNumero(String numero);
 
     List<Reception> findByBonCommandeId(Integer bonCommandeId);

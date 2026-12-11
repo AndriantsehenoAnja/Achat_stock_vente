@@ -11,6 +11,8 @@ import java.util.Optional;
 @Repository
 public interface FactureFournisseurRepository extends JpaRepository<FactureFournisseur, Integer> {
 
+    boolean existsByBonCommandeId(Integer bonCommandeId);
+
     Optional<FactureFournisseur> findByNumeroInterne(String numeroInterne);
 
     Optional<FactureFournisseur> findByFournisseurIdAndNumeroFactureFournisseur(

@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "bon_commande_ligne")
@@ -115,5 +116,19 @@ public class BonCommandeLigne {
 
     public void setTauxTva(BigDecimal tauxTva) {
         this.tauxTva = tauxTva;
+    }
+
+    public BigDecimal getMontantHt() {
+        if (quantiteCommandee == null || prixUnitaireHt == null) return BigDecimal.ZERO.setScale(2);
+        return quantiteCommandee.multiply(prixUnitaireHt).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal getMontantTva() {
+        if (tauxTva == null) return BigDecimal.ZERO.setScale(2);
+        return getMontantHt().multiply(tauxTva).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal getMontantTtc() {
+        return getMontantHt().add(getMontantTva());
     }
 }

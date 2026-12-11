@@ -12,6 +12,29 @@ import java.util.Optional;
 @Repository
 public interface BonCommandeRepository extends JpaRepository<BonCommande, Integer> {
 
+    @Query("""
+            select distinct bc from BonCommande bc
+            join fetch bc.fournisseur
+            join fetch bc.acheteur
+            left join fetch bc.lignes l
+            left join fetch l.article
+            left join fetch l.demandeAchatLigne
+            order by bc.dateCommande desc, bc.id desc
+            """)
+    List<BonCommande> findAllDetails();
+
+    @Query("""
+            select distinct bc from BonCommande bc
+            join fetch bc.fournisseur
+            join fetch bc.acheteur
+            left join fetch bc.lignes l
+            left join fetch l.article
+            left join fetch l.demandeAchatLigne daLigne
+            left join fetch daLigne.demandeAchat
+            where bc.id = :id
+            """)
+    Optional<BonCommande> findDetailById(@Param("id") Integer id);
+
     Optional<BonCommande> findByNumero(String numero);
 
     List<BonCommande> findByStatut(StatutBonCommande statut);
