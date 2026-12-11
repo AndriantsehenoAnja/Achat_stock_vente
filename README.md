@@ -3,6 +3,8 @@
 Application Spring Boot de gestion des achats, des stocks et des ventes, dans le
 contexte d'une entreprise de vente de farine.
 
+Le parcours métier de bout en bout est décrit dans [README_FLUX.md](README_FLUX.md).
+
 ## Module Achat
 
 Le schéma PostgreSQL du module achat est défini par quatre migrations Flyway :
