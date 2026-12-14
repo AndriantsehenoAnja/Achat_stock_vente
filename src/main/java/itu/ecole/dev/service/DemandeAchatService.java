@@ -151,6 +151,9 @@ public class DemandeAchatService {
 
     @Transactional
     public DemandeAchat creer(Utilisateur demandeur, DemandeAchatForm form) {
+        if (demandeur == null || demandeur.getRole() != RoleUtilisateur.DEMANDEUR) {
+            throw new BusinessException("Seul le rôle Demandeur peut créer une demande d'achat.");
+        }
         List<LigneValidee> lignes = validerFormulaire(form);
         CentreCout centre = chargerCentre(form.getCentreCoutId());
 

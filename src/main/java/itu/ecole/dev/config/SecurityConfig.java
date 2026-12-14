@@ -24,6 +24,19 @@ public class SecurityConfig {
                 .authorizeHttpRequests(autorisations -> autorisations
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/login", "/error")
                         .permitAll()
+                        // Les espaces métier sont réservés aux rôles qui les traitent.
+                        .requestMatchers("/consultations/**", "/bons-commande/**")
+                        .hasRole("ACHETEUR")
+                        .requestMatchers("/receptions/**", "/retours/**")
+                        .hasRole("MAGASINIER")
+                        .requestMatchers("/factures/*/exception")
+                        .hasRole("DIRECTEUR")
+                        .requestMatchers("/factures/**", "/paiements/**", "/avoirs/**")
+                        .hasRole("FINANCE")
+                        .requestMatchers("/approbations/regles/**")
+                        .hasRole("DIRECTEUR")
+                        .requestMatchers("/approbations/**")
+                        .hasAnyRole("FINANCE", "DIRECTEUR", "ACHETEUR")
                         .anyRequest().authenticated())
                 .formLogin(connexion -> connexion
                         .loginPage("/login")
