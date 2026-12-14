@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Facture fournisseur')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('factures')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Facture fournisseur', 'Saisissez la facture puis contrôlez les écarts de quantité et de prix')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/factures}" class="back-link">Retour aux factures</a>
+                    <h2 th:text="${edition} ? 'Modifier ' + facture.numeroInterne : 'Nouvelle facture fournisseur'">Nouvelle facture</h2>
+                    <p class="page-head-sub"
+                       th:text="${'BC ' + bonCommande.numero + ' — ' + bonCommande.fournisseur.raisonSociale}">Bon de commande</p>
+                </div>
+                <span class="badge badge--draft" th:if="${!edition}">En contrôle</span>
+            </div>
+
+            <div class="form-global-error" th:if="${erreur != null}" th:text="${erreur}">Erreur</div>
+
+            <div class="banner banner--info">
+                <strong>Rapprochement automatique</strong>
+                <p>Les quantités acceptées proviennent des réceptions validées. Les tolérances de quantité et de prix sont celles du fournisseur.</p>
+            </div>
+
+            <form th:action="${edition} ? @{/factures/{id}(id=${facture.id})} : @{/factures}"
+                  method="post" th:object="${form}" class="da-form">
+                <input type="hidden" th:field="*{bonCommandeId}">
+
+                <section class="card form-card">
+                    <div class="form-grid form-grid--2">
+                        <label class="field">
+                            <span>Numéro de facture fournisseur <em>*</em></span>
+                            <input type="text" th:field="*{numeroFactureFournisseur}" maxlength="50" required
+                                   placeholder="Ex. F-2026-0157">
+                        </label>
+                        <label class="field">
+                            <span>Date de facture <em>*</em></span>
+                            <input type="date" th:field="*{dateFacture}" required>
+                        </label>
+                        <label class="field">
+                            <span>Date d'échéance <em>*</em></span>
+                            <input type="date" th:field="*{dateEcheance}" required>
+                        </label>
+                        <label class="field">
+                            <span>Fournisseur</span>
+                            <input type="text" th:value="${bonCommande.fournisseur.raisonSociale}" readonly>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="card table-card">
+                    <div class="section-head">
+                        <div>
+                            <h3>Lignes de la facture</h3>
+                            <p>La quantité facturée est comparée à la quantité acceptée. Le prix est comparé au prix du BC.</p>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>Article</th>
+                                <th>Acceptée</th>
+                                <th>Prix BC</th>
+                                <th>Quantité facturée</th>
+                                <th>Prix facturé HT</th>
+                                <th>TVA %</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ligne, iter : ${form.lignes}"
+                                th:with="bcLigne=${lignesBc.get(ligne.bonCommandeLigneId)},
+                                         acceptee=${acceptees.get(ligne.bonCommandeLigneId) ?: 0}">
+                                <td>
+                                    <input type="hidden" th:field="*{lignes[__${iter.index}__].bonCommandeLigneId}">
+                                    <strong th:text="${bcLigne.article.reference}">REF</strong><br>
+                                    <span th:text="${bcLigne.article.designation}">Article</span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(acceptee, 1, 'WHITESPACE', 2, 'COMMA')}">0</td>
+                                <td th:text="${#numbers.formatDecimal(bcLigne.prixUnitaireHt, 1, 'WHITESPACE', 2, 'COMMA')}">0</td>
+                                <td>
+                                    <input type="number" min="0.01" step="0.01" required
+                                           th:field="*{lignes[__${iter.index}__].quantiteFacturee}"
+                                           aria-label="Quantité facturée">
+                                </td>
+                                <td>
+                                    <input type="number" min="0" step="0.01" required
+                                           th:field="*{lignes[__${iter.index}__].prixUnitaireHt}"
+                                           aria-label="Prix unitaire facturé">
+                                </td>
+                                <td>
+                                    <input type="number" min="0" max="100" step="0.01" required
+                                           th:field="*{lignes[__${iter.index}__].tauxTva}"
+                                           aria-label="Taux de TVA">
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="field-hint" style="padding: 0 1.25rem 1rem">
+                        Un dépassement de quantité ou de prix au-delà de la tolérance du fournisseur bloque la facture.
+                    </p>
+                </section>
+
+                <div class="form-actions">
+                    <a th:href="@{/factures}" class="btn btn--ghost">Annuler</a>
+                    <button type="submit" class="btn btn--primary">Enregistrer et contrôler</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

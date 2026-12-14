@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Retours fournisseurs')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('retours')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Retours fournisseurs', 'Retournez au fournisseur les quantités refusées ou non conformes')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Stock · Qualité</p>
+                    <h2>Retours fournisseurs</h2>
+                    <p class="page-head-sub">Un retour validé diminue le stock et met à jour les quantités retournées sur le bon de commande.</p>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card stat-card--total">
+                    <span class="stat-label">Retours</span>
+                    <strong class="stat-value" th:text="${stats.total}">0</strong>
+                    <span class="stat-caption">Tous statuts confondus</span>
+                </div>
+                <div class="stat-card stat-card--draft">
+                    <span class="stat-label">Brouillons</span>
+                    <strong class="stat-value" th:text="${stats.brouillons}">0</strong>
+                    <span class="stat-caption">Modifiables par le magasinier</span>
+                </div>
+                <div class="stat-card stat-card--approved">
+                    <span class="stat-label">Validés</span>
+                    <strong class="stat-value" th:text="${stats.valides}">0</strong>
+                    <span class="stat-caption">Stock déjà diminué</span>
+                </div>
+                <div class="stat-card stat-card--rejected">
+                    <span class="stat-label">Annulés</span>
+                    <strong class="stat-value" th:text="${stats.annules}">0</strong>
+                    <span class="stat-caption">Sans mouvement de stock</span>
+                </div>
+            </section>
+
+            <section class="card filter-card"
+                     th:if="${currentUser.role.name() == 'MAGASINIER' and !receptions.isEmpty()}">
+                <form th:action="@{/retours/nouveau}" method="get" class="filters">
+                    <label class="field field--inline field--search">
+                        <span>Créer un retour depuis une réception validée</span>
+                        <select name="receptionId" required>
+                            <option value="">Sélectionner une réception</option>
+                            <option th:each="reception : ${receptions}" th:value="${reception.id}"
+                                    th:text="${reception.numero + ' — ' + reception.bonCommande.fournisseur.raisonSociale + ' / BC ' + reception.bonCommande.numero}">Réception</option>
+                        </select>
+                    </label>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn--primary">Préparer le retour</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card table-card" th:if="${!retours.isEmpty()}">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>Retour</th><th>Fournisseur</th><th>Réception / BC</th><th>Date</th><th>Motif</th><th>Statut</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="retour : ${retours}">
+                            <td><a class="table-link" th:href="@{/retours/{id}(id=${retour.id})}"
+                                   th:text="${retour.numero}">RET</a></td>
+                            <td th:text="${retour.fournisseur.raisonSociale}">Fournisseur</td>
+                            <td>
+                                <span th:text="${retour.reception == null ? '—' : retour.reception.numero}">REC</span><br>
+                                <small th:text="${retour.reception == null ? '' : 'BC ' + retour.reception.bonCommande.numero}">BC</small>
+                            </td>
+                            <td th:text="${#temporals.format(retour.dateRetour, 'dd/MM/yyyy HH:mm')}">Date</td>
+                            <td th:text="${retour.motif}">Motif</td>
+                            <td><span class="badge" th:classappend="${retour.statut.badgeClass}"
+                                      th:text="${retour.statut.libelle}">Statut</span></td>
+                            <td><a th:href="@{/retours/{id}(id=${retour.id})}" class="btn btn--ghost btn--sm">Détail</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card empty-state" th:if="${retours.isEmpty()}">
+                <h3>Aucun retour fournisseur</h3>
+                <p>Les réceptions validées contenant des quantités acceptées peuvent générer un retour.</p>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

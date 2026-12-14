@@ -1,7 +1,10 @@
 package itu.ecole.dev.entity;
 
+import itu.ecole.dev.entity.enums.StatutRapprochement;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -51,6 +54,19 @@ public class FactureFournisseurLigne {
 
     @Column(name = "montant_ttc", nullable = false, precision = 15, scale = 2)
     private BigDecimal montantTtc;
+
+    @Column(name = "quantite_rapprochee", nullable = false, precision = 12, scale = 2)
+    private BigDecimal quantiteRapprochee = BigDecimal.ZERO;
+
+    @Column(name = "ecart_prix_unitaire", nullable = false, precision = 15, scale = 2)
+    private BigDecimal ecartPrixUnitaire = BigDecimal.ZERO;
+
+    @Column(name = "ecart_quantite", nullable = false, precision = 12, scale = 2)
+    private BigDecimal ecartQuantite = BigDecimal.ZERO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut_rapprochement", nullable = false, length = 20)
+    private StatutRapprochement statutRapprochement = StatutRapprochement.NON_VERIFIE;
 
     public Integer getId() {
         return id;
@@ -138,5 +154,37 @@ public class FactureFournisseurLigne {
 
     public void setMontantTtc(BigDecimal montantTtc) {
         this.montantTtc = montantTtc;
+    }
+
+    public BigDecimal getQuantiteRapprochee() {
+        return quantiteRapprochee;
+    }
+
+    public void setQuantiteRapprochee(BigDecimal quantiteRapprochee) {
+        this.quantiteRapprochee = quantiteRapprochee;
+    }
+
+    public BigDecimal getEcartPrixUnitaire() {
+        return ecartPrixUnitaire;
+    }
+
+    public void setEcartPrixUnitaire(BigDecimal ecartPrixUnitaire) {
+        this.ecartPrixUnitaire = ecartPrixUnitaire;
+    }
+
+    public BigDecimal getEcartQuantite() {
+        return ecartQuantite;
+    }
+
+    public void setEcartQuantite(BigDecimal ecartQuantite) {
+        this.ecartQuantite = ecartQuantite;
+    }
+
+    public StatutRapprochement getStatutRapprochement() {
+        return statutRapprochement;
+    }
+
+    public void setStatutRapprochement(StatutRapprochement statutRapprochement) {
+        this.statutRapprochement = statutRapprochement;
     }
 }

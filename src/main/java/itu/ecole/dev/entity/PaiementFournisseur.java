@@ -1,6 +1,7 @@
 package itu.ecole.dev.entity;
 
 import itu.ecole.dev.entity.enums.ModePaiement;
+import itu.ecole.dev.entity.enums.StatutPaiementFournisseur;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -49,6 +50,10 @@ public class PaiementFournisseur {
     @ManyToOne(optional = false)
     @JoinColumn(name = "utilisateur_id", nullable = false)
     private Utilisateur utilisateur;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut", nullable = false, length = 20)
+    private StatutPaiementFournisseur statut = StatutPaiementFournisseur.VALIDE;
 
     @OneToMany(mappedBy = "paiementFournisseur", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PaiementAffectation> affectations = new ArrayList<>();
@@ -124,6 +129,18 @@ public class PaiementFournisseur {
 
     public void setUtilisateur(Utilisateur utilisateur) {
         this.utilisateur = utilisateur;
+    }
+
+    public StatutPaiementFournisseur getStatut() {
+        return statut;
+    }
+
+    public void setStatut(StatutPaiementFournisseur statut) {
+        this.statut = statut;
+    }
+
+    public boolean isAnnule() {
+        return statut == StatutPaiementFournisseur.ANNULE;
     }
 
     public List<PaiementAffectation> getAffectations() {

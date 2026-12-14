@@ -40,6 +40,9 @@ public class BonCommandeLigne {
     @Column(name = "quantite_facturee", nullable = false, precision = 12, scale = 2)
     private BigDecimal quantiteFacturee = BigDecimal.ZERO;
 
+    @Column(name = "quantite_retournee", nullable = false, precision = 12, scale = 2)
+    private BigDecimal quantiteRetournee = BigDecimal.ZERO;
+
     @Column(name = "prix_unitaire_ht", nullable = false, precision = 15, scale = 2)
     private BigDecimal prixUnitaireHt;
 
@@ -100,6 +103,20 @@ public class BonCommandeLigne {
 
     public void setQuantiteFacturee(BigDecimal quantiteFacturee) {
         this.quantiteFacturee = quantiteFacturee;
+    }
+
+    public BigDecimal getQuantiteRetournee() {
+        return quantiteRetournee;
+    }
+
+    public void setQuantiteRetournee(BigDecimal quantiteRetournee) {
+        this.quantiteRetournee = quantiteRetournee;
+    }
+
+    public BigDecimal getQuantiteRetournable() {
+        BigDecimal recue = quantiteRecueAcceptee == null ? BigDecimal.ZERO : quantiteRecueAcceptee;
+        BigDecimal retournee = quantiteRetournee == null ? BigDecimal.ZERO : quantiteRetournee;
+        return recue.subtract(retournee).max(BigDecimal.ZERO);
     }
 
     public BigDecimal getPrixUnitaireHt() {

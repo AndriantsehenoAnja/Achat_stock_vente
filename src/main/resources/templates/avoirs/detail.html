@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail de l’avoir fournisseur')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('avoirs')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Avoir fournisseur', 'Suivi de l’imputation sur les factures')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/avoirs}" class="back-link">Retour aux avoirs</a>
+                    <p class="eyebrow">Finance · Avoir fournisseur</p>
+                    <h2 th:text="${avoir.numero}">AV-2026-0001</h2>
+                    <p class="page-head-sub" th:text="${avoir.fournisseur.raisonSociale}">Fournisseur</p>
+                </div>
+                <div class="form-actions" th:if="${peutAnnuler}">
+                    <form th:action="@{/avoirs/{id}/annuler(id=${avoir.id})}" method="post"
+                          onsubmit="return confirm('Annuler cet avoir ? Son imputation sera retirée.')">
+                        <button type="submit" class="btn btn--danger-ghost">Annuler l'avoir</button>
+                    </form>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Montant TTC</span>
+                    <strong class="stat-value"
+                            th:text="${#numbers.formatDecimal(avoir.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong>
+                    <span class="stat-caption" th:text="${#temporals.format(avoir.dateAvoir, 'dd/MM/yyyy')}">Date</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Statut</span>
+                    <strong class="stat-value" th:text="${avoir.statut.libelle}">Disponible</strong>
+                    <span class="stat-caption">Disponible, imputé ou annulé</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Facture d'origine</span>
+                    <strong class="stat-value" th:text="${avoir.factureOrigine == null ? '—' : avoir.factureOrigine.numeroInterne}">—</strong>
+                    <span class="stat-caption" th:text="${avoir.factureOrigine == null ? 'Aucune imputation' : avoir.factureOrigine.fournisseur.raisonSociale}">Fournisseur</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Retour lié</span>
+                    <strong class="stat-value" th:text="${avoir.retourFournisseur == null ? '—' : avoir.retourFournisseur.numero}">—</strong>
+                    <span class="stat-caption">Origine qualité du retour</span>
+                </div>
+            </section>
+
+            <div class="detail-grid">
+                <div class="detail-main">
+                    <section class="card info-card">
+                        <h3>Origine de l'avoir</h3>
+                        <dl class="info-grid">
+                            <div><dt>Fournisseur</dt><dd th:text="${avoir.fournisseur.raisonSociale}">Fournisseur</dd></div>
+                            <div><dt>Date</dt><dd th:text="${#temporals.format(avoir.dateAvoir, 'dd/MM/yyyy')}">Date</dd></div>
+                            <div><dt>Facture imputée</dt>
+                                <dd>
+                                    <a th:if="${avoir.factureOrigine != null}" class="table-link"
+                                       th:href="@{/factures/{id}(id=${avoir.factureOrigine.id})}"
+                                       th:text="${avoir.factureOrigine.numeroInterne}">FF</a>
+                                    <span th:if="${avoir.factureOrigine == null}">Non imputé</span>
+                                </dd>
+                            </div>
+                            <div><dt>Retour d'origine</dt>
+                                <dd>
+                                    <a th:if="${avoir.retourFournisseur != null}" class="table-link"
+                                       th:href="@{/retours/{id}(id=${avoir.retourFournisseur.id})}"
+                                       th:text="${avoir.retourFournisseur.numero}">RET</a>
+                                    <span th:if="${avoir.retourFournisseur == null}">—</span>
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="card form-card" th:if="${peutImputer and !factures.isEmpty()}">
+                        <div class="section-head">
+                            <div>
+                                <h3>Imputer cet avoir</h3>
+                                <p>L'imputation réduit le solde de la facture sélectionnée. Le montant de l'avoir ne peut pas dépasser ce solde.</p>
+                            </div>
+                        </div>
+                        <form th:action="@{/avoirs/{id}/imputer(id=${avoir.id})}" method="post" class="filters">
+                            <label class="field field--inline field--search">
+                                <span>Facture à réduire</span>
+                                <select name="factureId" required>
+                                    <option value="">Sélectionner une facture</option>
+                                    <option th:each="vue : ${factures}" th:value="${vue.facture.id}"
+                                            th:text="${vue.facture.numeroInterne + ' — solde ' + #numbers.formatDecimal(vue.solde, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">Facture</option>
+                                </select>
+                            </label>
+                            <div class="filter-actions">
+                                <button type="submit" class="btn btn--primary">Imputer l'avoir</button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <div class="banner banner--info" th:if="${peutImputer and factures.isEmpty()}">
+                        <strong>Aucune facture imputable</strong>
+                        <p>Aucune facture validée du même fournisseur ne présente de solde positif.</p>
+                    </div>
+                </div>
+
+                <aside class="detail-side">
+                    <section class="card summary-card">
+                        <p class="summary-eyebrow">Impact comptable</p>
+                        <h3 th:text="${avoir.statut.libelle}">Disponible</h3>
+                        <div class="summary-row"><span>Montant de l'avoir</span>
+                            <strong th:text="${#numbers.formatDecimal(avoir.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></div>
+                        <div class="summary-row"><span>Facture d'imputation</span>
+                            <strong th:text="${avoir.factureOrigine == null ? '—' : avoir.factureOrigine.numeroInterne}">—</strong></div>
+                        <div class="summary-row summary-row--total"><span>Effet sur la dette</span>
+                            <strong th:text="${avoir.statut.name() == 'IMPUTE' ? '- ' + #numbers.formatDecimal(avoir.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar' : '0 Ar'}">0 Ar</strong></div>
+                        <p class="summary-note">Un avoir imputé est pris en compte dans le solde et le statut de paiement de la facture.</p>
+                    </section>
+
+                    <div class="banner banner--warning" th:if="${avoir.statut.name() == 'ANNULE'}">
+                        <strong>Avoir annulé</strong>
+                        <p>Cet avoir n'affecte plus le solde d'aucune facture.</p>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,9 +1,8 @@
 # Flux des achats, du stock et du paiement
 
 Ce document décrit le parcours d'un achat dans l'application, depuis l'expression
-du besoin jusqu'au règlement du fournisseur. Il distingue les étapes disponibles
-dans l'interface web de celles qui sont actuellement définies principalement
-dans le schéma de données.
+du besoin jusqu'au règlement du fournisseur. Toutes les étapes du flux disposent
+désormais d'un écran web adossé aux règles métier et aux contraintes de la base.
 
 ## Vue d'ensemble
 
@@ -143,11 +142,12 @@ restant dus.
 | Consultations et pro-formas | Interface web disponible ; la clôture génère le BC |
 | Bons de commande | Liste, détail et gestion des brouillons disponibles ; les BC issus d'une consultation sont approuvés automatiquement |
 | Réceptions et contrôle qualité | Écran et services disponibles pour les brouillons, le contrôle BL, l'acceptation/refus, la quarantaine et la validation des mouvements de stock |
-| Factures, rapprochement, paiements, retours et avoirs | Tables, contraintes et fonctions de base de données présentes ; les écrans et services métier restent à développer |
+| Factures et rapprochement | Écran et services disponibles : création depuis un BC réceptionné, rapprochement 3 pièces avec tolérances fournisseur, validation Finance et exception Directeur |
+| Paiements | Écran et services disponibles : règlement partiel ou multi-factures, recalcul du solde et du statut de paiement, annulation d'un paiement non affecté |
+| Retours et avoirs | Écran et services disponibles : retour depuis une réception validée avec mouvement de stock, avoir disponible ou imputé à une facture |
 
-Les statuts et contrôles des dernières étapes décrivent donc le flux métier visé
-et les règles présentes dans la base. Ils ne signifient pas que toutes ces
-opérations sont déjà accessibles dans l'interface.
+Les statuts et contrôles décrits ci-dessus sont désormais pilotés par les écrans
+correspondants, dans les limites des rôles indiqués.
 
 ## Écrans principaux
 
@@ -158,6 +158,10 @@ opérations sont déjà accessibles dans l'interface.
 | Consultations fournisseurs | `/consultations` |
 | Bons de commande | `/bons-commande` |
 | Réceptions et contrôle qualité | `/receptions` |
+| Factures et rapprochement 3 pièces | `/factures` |
+| Paiements fournisseurs | `/paiements` |
+| Retours fournisseurs | `/retours` |
+| Avoirs fournisseurs | `/avoirs` |
 
 Pour les migrations, les comptes de démonstration et le démarrage de
 l'application, voir le [README principal](README.md).

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Retour fournisseur')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('retours')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Retour fournisseur', 'Saisissez les quantités à sortir du stock et à retourner')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/retours}" class="back-link">Retour aux retours</a>
+                    <h2 th:text="${edition} ? 'Modifier ' + retour.numero : 'Préparer un retour fournisseur'">Préparer un retour</h2>
+                    <p class="page-head-sub"
+                       th:text="${'Réception ' + reception.numero + ' — BC ' + reception.bonCommande.numero + ' / ' + reception.bonCommande.fournisseur.raisonSociale}">Réception</p>
+                </div>
+                <span class="badge badge--draft">Brouillon</span>
+            </div>
+
+            <div class="form-global-error" th:if="${erreur != null}" th:text="${erreur}">Erreur</div>
+
+            <div class="banner banner--info">
+                <strong>Disponible au retour</strong>
+                <p>Le plafond correspond aux quantités acceptées de la réception, diminuées des retours déjà effectués sur le bon de commande.</p>
+            </div>
+
+            <form th:action="${edition} ? @{/retours/{id}(id=${retour.id})} : @{/retours}" method="post"
+                  th:object="${form}" class="da-form">
+                <input type="hidden" th:field="*{receptionId}">
+
+                <section class="card form-card">
+                    <label class="field">
+                        <span>Motif du retour <em>*</em></span>
+                        <textarea th:field="*{motif}" rows="3" maxlength="2000" required
+                                  placeholder="Ex. produits non conformes au contrôle qualité, lot périmé…"></textarea>
+                    </label>
+                </section>
+
+                <section class="card table-card">
+                    <div class="section-head">
+                        <div>
+                            <h3>Quantités à retourner</h3>
+                            <p>Laissez 0 pour ne pas retourner une ligne. Le numéro de lot est obligatoire pour les articles suivis par lot.</p>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                            <tr><th>Article</th><th>Acceptée</th><th>Disponible au retour</th><th>Prix BC HT</th><th>Dépôt de sortie</th><th>Lot</th><th>Quantité retournée</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ligne, iter : ${form.lignes}"
+                                th:with="bcLigne=${lignesBc.get(ligne.bonCommandeLigneId)},
+                                         acceptee=${acceptees.get(ligne.bonCommandeLigneId) ?: 0},
+                                         plafond=${plafonds.get(ligne.bonCommandeLigneId) ?: 0}">
+                                <td>
+                                    <input type="hidden" th:field="*{lignes[__${iter.index}__].bonCommandeLigneId}">
+                                    <strong th:text="${bcLigne.article.reference}">REF</strong><br>
+                                    <span th:text="${bcLigne.article.designation}">Article</span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(acceptee, 1, 'WHITESPACE', 2, 'COMMA')}">0</td>
+                                <td><strong th:text="${#numbers.formatDecimal(plafond, 1, 'WHITESPACE', 2, 'COMMA')}">0</strong></td>
+                                <td th:text="${#numbers.formatDecimal(bcLigne.prixUnitaireHt, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                                <td>
+                                    <select th:field="*{lignes[__${iter.index}__].depotId}" required
+                                            aria-label="Dépôt de sortie">
+                                        <option value="">Choisir</option>
+                                        <option th:each="d : ${depotsStock}" th:value="${d.id}"
+                                                th:text="${d.code + ' — ' + d.nom}">Dépôt</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text" maxlength="50" th:field="*{lignes[__${iter.index}__].numeroLot}"
+                                           placeholder="N° lot">
+                                </td>
+                                <td>
+                                    <input type="number" min="0" step="0.01"
+                                           th:field="*{lignes[__${iter.index}__].quantiteRetournee}"
+                                           th:attr="max=${plafond}"
+                                           aria-label="Quantité retournée">
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <div class="form-actions">
+                    <a th:href="@{/retours}" class="btn btn--ghost">Annuler</a>
+                    <button type="submit" class="btn btn--primary">Enregistrer le brouillon</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

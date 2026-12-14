@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Détail de la facture fournisseur')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('factures')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Facture fournisseur', 'Rapprochement, validation et règlement')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/factures}" class="back-link">Retour aux factures</a>
+                    <p class="eyebrow">Finance · Facture fournisseur</p>
+                    <h2 th:text="${facture.numeroInterne}">FF-2026-0001</h2>
+                    <p class="page-head-sub"
+                       th:text="${facture.fournisseur.raisonSociale + ' — n° ' + facture.numeroFactureFournisseur}">Fournisseur</p>
+                </div>
+                <div class="form-actions" th:if="${peutGerer or peutValider}">
+                    <a th:href="@{/factures/{id}/modifier(id=${facture.id})}" class="btn btn--secondary"
+                       th:if="${peutGerer}">Modifier</a>
+                    <form th:action="@{/factures/{id}/valider(id=${facture.id})}" method="post"
+                          th:if="${peutValider}" onsubmit="return confirm('Valider cette facture ? Elle deviendra payable.')">
+                        <button type="submit" class="btn btn--primary">Valider la facture</button>
+                    </form>
+                    <form th:action="@{/factures/{id}/supprimer(id=${facture.id})}" method="post"
+                          th:if="${peutGerer}" onsubmit="return confirm('Supprimer cette facture ?')">
+                        <button type="submit" class="btn btn--danger-ghost">Supprimer</button>
+                    </form>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Statut de validation</span>
+                    <strong class="stat-value" th:text="${facture.statutValidation.libelle}">En contrôle</strong>
+                    <span class="stat-caption" th:text="${facture.valideePar == null ? 'En attente Finance / Directeur' : 'Par ' + facture.valideePar.nom}">En attente</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Statut de paiement</span>
+                    <strong class="stat-value" th:text="${facture.statutPaiement.libelle}">À payer</strong>
+                    <span class="stat-caption"
+                          th:text="${#temporals.format(facture.dateEcheance, 'dd/MM/yyyy') + ' · échéance'}">Échéance</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Montant TTC</span>
+                    <strong class="stat-value"
+                            th:text="${#numbers.formatDecimal(facture.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong>
+                    <span class="stat-caption"
+                          th:text="${'HT ' + #numbers.formatDecimal(facture.montantHt, 1, 'WHITESPACE', 2, 'COMMA') + ' · TVA ' + #numbers.formatDecimal(facture.montantTva, 1, 'WHITESPACE', 2, 'COMMA')}">HT / TVA</span>
+                </div>
+                <div class="stat-card" th:classappend="${vue.soldee} ? 'stat-card--approved' : 'stat-card--pending'">
+                    <span class="stat-label">Solde restant</span>
+                    <strong class="stat-value"
+                            th:text="${#numbers.formatDecimal(vue.solde, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong>
+                    <span class="stat-caption"
+                          th:text="${'Réglé ' + #numbers.formatDecimal(vue.montantPaye, 1, 'WHITESPACE', 2, 'COMMA') + ' · avoirs ' + #numbers.formatDecimal(vue.montantAvoirs, 1, 'WHITESPACE', 2, 'COMMA')}">Réglé / avoirs</span>
+                </div>
+            </section>
+
+            <div class="banner banner--danger" th:if="${facture.statutValidation.name() == 'BLOQUEE_ECART'}">
+                <strong>Facture bloquée par un écart</strong>
+                <p th:text="${facture.motifBlocageOuException == null ? 'Le rapprochement BC / réception / facture dépasse la tolérance du fournisseur.' : facture.motifBlocageOuException}">Écart</p>
+                <form th:action="@{/factures/{id}/exception(id=${facture.id})}" method="post"
+                      th:if="${peutAutoriser}" class="filters" style="margin-top: 12px">
+                    <label class="field">
+                        <span>Motif de l'exception accordée par le Directeur</span>
+                        <input type="text" name="motif" maxlength="1000" required
+                               placeholder="Justification de la dérogation">
+                    </label>
+                    <button type="submit" class="btn btn--primary">Autoriser l'exception</button>
+                </form>
+            </div>
+
+            <div class="banner banner--warning" th:if="${facture.statutValidation.name() == 'EXCEPTION_AUTORISEE'}">
+                <strong>Exception autorisée</strong>
+                <p th:text="${facture.motifBlocageOuException}">Motif</p>
+            </div>
+
+            <div class="detail-grid">
+                <div class="detail-main">
+                    <section class="card table-card">
+                        <div class="section-head">
+                            <div>
+                                <h3>Rapprochement 3 pièces</h3>
+                                <p>Quantité facturée comparée à la quantité acceptée en réception et au prix du bon de commande.</p>
+                            </div>
+                        </div>
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                <tr>
+                                    <th>Article</th>
+                                    <th>Quantité</th>
+                                    <th>Prix unitaire</th>
+                                    <th>Écarts</th>
+                                    <th>Montant TTC</th>
+                                    <th>Rapprochement</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="ligne : ${facture.lignes}">
+                                    <td>
+                                        <strong th:text="${ligne.article.reference}">REF</strong><br>
+                                        <span th:text="${ligne.article.designation}">Article</span>
+                                    </td>
+                                    <td>
+                                        <span th:text="${'Facturée : ' + #numbers.formatDecimal(ligne.quantiteFacturee, 1, 'WHITESPACE', 2, 'COMMA')}">0</span><br>
+                                        <small th:with="acceptee=${ligne.bonCommandeLigne == null ? null : acceptees.get(ligne.bonCommandeLigne.id)}"
+                                               th:text="${'Acceptée : ' + (acceptee == null ? '—' : #numbers.formatDecimal(acceptee, 1, 'WHITESPACE', 2, 'COMMA'))}">0</small>
+                                    </td>
+                                    <td>
+                                        <span th:text="${#numbers.formatDecimal(ligne.prixUnitaireHt, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</span><br>
+                                        <small th:with="prixBc=${ligne.bonCommandeLigne == null ? null : ligne.bonCommandeLigne.prixUnitaireHt}"
+                                               th:text="${'BC : ' + (prixBc == null ? '—' : #numbers.formatDecimal(prixBc, 1, 'WHITESPACE', 2, 'COMMA'))}">BC</small>
+                                    </td>
+                                    <td>
+                                        <small th:text="${'Qté : ' + #numbers.formatDecimal(ligne.ecartQuantite, 1, 'WHITESPACE', 2, 'COMMA')}">0</small><br>
+                                        <small th:text="${'Prix : ' + #numbers.formatDecimal(ligne.ecartPrixUnitaire, 1, 'WHITESPACE', 2, 'COMMA')}">0</small>
+                                    </td>
+                                    <td th:text="${#numbers.formatDecimal(ligne.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                                    <td>
+                                        <span class="badge" th:classappend="${ligne.statutRapprochement.badgeClass}"
+                                              th:text="${ligne.statutRapprochement.libelle}">Conforme</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="card table-card">
+                        <div class="section-head">
+                            <div>
+                                <h3>Paiements affectés</h3>
+                                <p>Les règlements partiels et totaux mettent à jour le statut de la facture.</p>
+                            </div>
+                            <a th:href="@{/paiements/nouveau(factureId=${facture.id})}" class="btn btn--secondary"
+                               th:if="${vue.payable and currentUser.role.name() == 'FINANCE'}">Enregistrer un paiement</a>
+                        </div>
+                        <div class="table-scroll" th:if="${!paiements.isEmpty()}">
+                            <table class="data-table">
+                                <thead>
+                                <tr><th>Paiement</th><th>Date</th><th>Mode</th><th>Montant affecté</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="affectation : ${paiements}">
+                                    <td>
+                                        <a class="table-link" th:href="@{/paiements/{id}(id=${affectation.paiementFournisseur.id})}"
+                                           th:text="${affectation.paiementFournisseur.numeroReglement}">PA</a>
+                                    </td>
+                                    <td th:text="${#temporals.format(affectation.paiementFournisseur.datePaiement, 'dd/MM/yyyy')}">Date</td>
+                                    <td th:text="${affectation.paiementFournisseur.modePaiement.libelle}">Mode</td>
+                                    <td th:text="${#numbers.formatDecimal(affectation.montantAffecte, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                                    <td>
+                                        <span class="badge badge--approved"
+                                              th:if="${affectation.paiementFournisseur.statut.name() == 'VALIDE'}">Validé</span>
+                                        <span class="badge badge--neutral"
+                                              th:if="${affectation.paiementFournisseur.statut.name() == 'ANNULE'}">Annulé</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="empty-inline" th:if="${paiements.isEmpty()}">Aucun paiement affecté à cette facture.</p>
+                    </section>
+
+                    <section class="card table-card">
+                        <div class="section-head">
+                            <div>
+                                <h3>Avoirs imputés</h3>
+                                <p>Un avoir réduit le solde de la facture sans mouvement bancaire.</p>
+                            </div>
+                            <a th:href="@{/avoirs/nouveau(factureId=${facture.id})}" class="btn btn--secondary"
+                               th:if="${vue.payable and currentUser.role.name() == 'FINANCE'}">Créer un avoir</a>
+                        </div>
+                        <div class="table-scroll" th:if="${!avoirs.isEmpty()}">
+                            <table class="data-table">
+                                <thead>
+                                <tr><th>Avoir</th><th>Date</th><th>Montant TTC</th><th>Statut</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="avoir : ${avoirs}">
+                                    <td><a class="table-link" th:href="@{/avoirs/{id}(id=${avoir.id})}"
+                                           th:text="${avoir.numero}">AV</a></td>
+                                    <td th:text="${#temporals.format(avoir.dateAvoir, 'dd/MM/yyyy')}">Date</td>
+                                    <td th:text="${#numbers.formatDecimal(avoir.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                                    <td><span class="badge" th:classappend="${avoir.statut.badgeClass}"
+                                              th:text="${avoir.statut.libelle}">Statut</span></td>
+                                    <td><a th:href="@{/avoirs/{id}(id=${avoir.id})}" class="btn btn--ghost btn--sm">Détail</a></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="empty-inline" th:if="${avoirs.isEmpty()}">Aucun avoir imputé à cette facture.</p>
+                    </section>
+                </div>
+
+                <aside class="detail-side">
+                    <section class="card summary-card">
+                        <p class="summary-eyebrow">Situation financière</p>
+                        <h3>Décompte de la facture</h3>
+                        <div class="summary-row"><span>Montant HT</span>
+                            <strong th:text="${#numbers.formatDecimal(facture.montantHt, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></div>
+                        <div class="summary-row"><span>TVA</span>
+                            <strong th:text="${#numbers.formatDecimal(facture.montantTva, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></div>
+                        <div class="summary-row"><span>Montant TTC</span>
+                            <strong th:text="${#numbers.formatDecimal(facture.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></div>
+                        <div class="summary-row"><span>Paiements</span>
+                            <strong th:text="${'- ' + #numbers.formatDecimal(vue.montantPaye, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></div>
+                        <div class="summary-row"><span>Avoirs imputés</span>
+                            <strong th:text="${'- ' + #numbers.formatDecimal(vue.montantAvoirs, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></div>
+                        <div class="summary-row summary-row--total"><span>Solde restant</span>
+                            <strong th:text="${#numbers.formatDecimal(vue.solde, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></div>
+                        <p class="summary-note">Le statut de paiement est recalculé à chaque règlement ou imputation d'avoir.</p>
+                    </section>
+
+                    <section class="card info-card">
+                        <h3>Informations</h3>
+                        <dl class="info-grid">
+                            <div><dt>Bon de commande</dt>
+                                <dd th:text="${facture.bonCommande == null ? '—' : facture.bonCommande.numero}">BC</dd></div>
+                            <div><dt>Date facture</dt>
+                                <dd th:text="${#temporals.format(facture.dateFacture, 'dd/MM/yyyy')}">Date</dd></div>
+                            <div><dt>Échéance</dt>
+                                <dd th:text="${#temporals.format(facture.dateEcheance, 'dd/MM/yyyy')}">Date</dd></div>
+                            <div><dt>Validée le</dt>
+                                <dd th:text="${facture.dateValidation == null ? '—' : #temporals.format(facture.dateValidation, 'dd/MM/yyyy HH:mm')}">—</dd></div>
+                        </dl>
+                    </section>
+                </aside>
+            </div>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

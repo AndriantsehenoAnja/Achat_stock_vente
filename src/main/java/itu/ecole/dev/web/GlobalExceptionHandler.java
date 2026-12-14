@@ -21,6 +21,18 @@ public class GlobalExceptionHandler {
         if (uri != null && uri.startsWith("/approbations")) {
             return "redirect:/approbations";
         }
+        if (uri != null && uri.startsWith("/factures")) {
+            return "redirect:/factures";
+        }
+        if (uri != null && uri.startsWith("/paiements")) {
+            return "redirect:/paiements";
+        }
+        if (uri != null && uri.startsWith("/retours")) {
+            return "redirect:/retours";
+        }
+        if (uri != null && uri.startsWith("/avoirs")) {
+            return "redirect:/avoirs";
+        }
         return "redirect:/demandes-achat";
     }
 }

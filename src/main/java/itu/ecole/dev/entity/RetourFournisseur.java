@@ -1,8 +1,11 @@
 package itu.ecole.dev.entity;
 
+import itu.ecole.dev.entity.enums.StatutRetourFournisseur;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -39,8 +42,9 @@ public class RetourFournisseur {
     @Column(name = "motif", nullable = false, columnDefinition = "TEXT")
     private String motif;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "statut", nullable = false, length = 20)
-    private String statut = "VALIDE";
+    private StatutRetourFournisseur statut = StatutRetourFournisseur.BROUILLON;
 
     @OneToMany(mappedBy = "retourFournisseur", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RetourFournisseurLigne> lignes = new ArrayList<>();
@@ -102,11 +106,11 @@ public class RetourFournisseur {
         this.motif = motif;
     }
 
-    public String getStatut() {
+    public StatutRetourFournisseur getStatut() {
         return statut;
     }
 
-    public void setStatut(String statut) {
+    public void setStatut(StatutRetourFournisseur statut) {
         this.statut = statut;
     }
 

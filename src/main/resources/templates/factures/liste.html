@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Factures fournisseurs')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('factures')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Factures fournisseurs', 'Rapprochez le BC, la réception acceptée et la facture')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Finance · Rapprochement 3 pièces</p>
+                    <h2>Factures fournisseurs</h2>
+                    <p class="page-head-sub">Chaque facture est comparée ligne par ligne au bon de commande et aux quantités acceptées en réception.</p>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card stat-card--total">
+                    <span class="stat-label">Factures</span>
+                    <strong class="stat-value" th:text="${stats.total}">0</strong>
+                    <span class="stat-caption">Toutes périodes confondues</span>
+                </div>
+                <div class="stat-card stat-card--pending">
+                    <span class="stat-label">En contrôle</span>
+                    <strong class="stat-value" th:text="${stats.enControle}">0</strong>
+                    <span class="stat-caption">En attente de validation Finance</span>
+                </div>
+                <div class="stat-card stat-card--rejected">
+                    <span class="stat-label">Écarts bloqués</span>
+                    <strong class="stat-value" th:text="${stats.bloquees}">0</strong>
+                    <span class="stat-caption">Exception Directeur requise</span>
+                </div>
+                <div class="stat-card stat-card--approved">
+                    <span class="stat-label">Solde à payer</span>
+                    <strong class="stat-value" th:text="${#numbers.formatDecimal(stats.montantDu, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong>
+                    <span class="stat-caption" th:text="${stats.soldees + ' facture(s) soldée(s)'}">0 soldée(s)</span>
+                </div>
+            </section>
+
+            <section class="card filter-card"
+                     th:if="${currentUser.role.name() == 'FINANCE' and !bonsCommande.isEmpty()}">
+                <form th:action="@{/factures/nouveau}" method="get" class="filters">
+                    <label class="field field--inline field--search">
+                        <span>Créer une facture depuis un BC réceptionné</span>
+                        <select name="bonCommandeId" required>
+                            <option value="">Sélectionner un bon de commande</option>
+                            <option th:each="bc : ${bonsCommande}" th:value="${bc.id}"
+                                    th:text="${bc.numero + ' — ' + bc.fournisseur.raisonSociale}">BC</option>
+                        </select>
+                    </label>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn--primary">Préparer la facture</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card table-card" th:if="${!factures.isEmpty()}">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Facture</th>
+                            <th>Fournisseur</th>
+                            <th>BC / échéance</th>
+                            <th>Montant TTC</th>
+                            <th>Réglé</th>
+                            <th>Avoirs</th>
+                            <th>Solde</th>
+                            <th>Validation</th>
+                            <th>Paiement</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="vue : ${factures}" th:with="f=${vue.facture}">
+                            <td>
+                                <a class="table-link" th:href="@{/factures/{id}(id=${f.id})}" th:text="${f.numeroInterne}">FF</a><br>
+                                <small th:text="${'Fournisseur : ' + f.numeroFactureFournisseur}">N°</small>
+                            </td>
+                            <td th:text="${f.fournisseur.raisonSociale}">Fournisseur</td>
+                            <td>
+                                <span th:text="${f.bonCommande == null ? '—' : f.bonCommande.numero}">BC</span><br>
+                                <small th:classappend="${vue.enRetard} ? 'text-danger' : ''"
+                                       th:text="${#temporals.format(f.dateEcheance, 'dd/MM/yyyy')}">Échéance</small>
+                            </td>
+                            <td th:text="${#numbers.formatDecimal(f.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td th:text="${#numbers.formatDecimal(vue.montantPaye, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td th:text="${#numbers.formatDecimal(vue.montantAvoirs, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td>
+                                <strong th:text="${#numbers.formatDecimal(vue.solde, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong>
+                                <span class="badge badge--rejected" th:if="${vue.enRetard}">En retard</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="${f.statutValidation.badgeClass}"
+                                      th:text="${f.statutValidation.libelle}">Statut</span>
+                            </td>
+                            <td>
+                                <span class="badge" th:classappend="${f.statutPaiement.badgeClass}"
+                                      th:text="${f.statutPaiement.libelle}">Paiement</span>
+                            </td>
+                            <td><a th:href="@{/factures/{id}(id=${f.id})}" class="btn btn--ghost btn--sm">Détail</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card empty-state" th:if="${factures.isEmpty()}">
+                <h3>Aucune facture fournisseur</h3>
+                <p>Les bons de commande ayant au moins une réception validée apparaîtront dans le filtre de création.</p>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

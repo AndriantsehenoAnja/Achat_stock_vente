@@ -9,4 +9,6 @@ import java.util.List;
 public interface FactureFournisseurLigneRepository extends JpaRepository<FactureFournisseurLigne, Integer> {
 
     List<FactureFournisseurLigne> findByFactureFournisseurId(Integer factureFournisseurId);
+
+    void deleteByFactureFournisseurId(Integer factureFournisseurId);
 }

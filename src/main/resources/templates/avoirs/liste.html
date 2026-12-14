@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Avoirs fournisseurs')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('avoirs')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Avoirs fournisseurs', 'Imputez les retours et réductions sur les factures')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Finance · Avoirs</p>
+                    <h2>Avoirs fournisseurs</h2>
+                    <p class="page-head-sub">Un avoir disponible peut être imputé à une facture validée du même fournisseur pour réduire son solde.</p>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card stat-card--total">
+                    <span class="stat-label">Avoirs</span>
+                    <strong class="stat-value" th:text="${stats.total}">0</strong>
+                    <span class="stat-caption">Tous statuts confondus</span>
+                </div>
+                <div class="stat-card stat-card--pending">
+                    <span class="stat-label">Disponibles</span>
+                    <strong class="stat-value" th:text="${stats.disponibles}">0</strong>
+                    <span class="stat-caption">En attente d'imputation</span>
+                </div>
+                <div class="stat-card stat-card--approved">
+                    <span class="stat-label">Imputés</span>
+                    <strong class="stat-value" th:text="${stats.imputes}">0</strong>
+                    <span class="stat-caption">Solde de facture réduit</span>
+                </div>
+                <div class="stat-card stat-card--rejected">
+                    <span class="stat-label">Montant disponible</span>
+                    <strong class="stat-value"
+                            th:text="${#numbers.formatDecimal(stats.montantDisponible, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong>
+                    <span class="stat-caption" th:text="${stats.annules + ' avoir(s) annulé(s)'}">Annulés</span>
+                </div>
+            </section>
+
+            <section class="card filter-card" th:if="${currentUser.role.name() == 'FINANCE'}">
+                <form th:action="@{/avoirs/nouveau}" method="get" class="filters">
+                    <label class="field field--inline">
+                        <span>Depuis un retour validé</span>
+                        <select name="retourId">
+                            <option value="">Aucun retour</option>
+                            <option th:each="retour : ${retours}" th:value="${retour.id}"
+                                    th:text="${retour.numero + ' — ' + retour.fournisseur.raisonSociale}">Retour</option>
+                        </select>
+                    </label>
+                    <label class="field field--inline">
+                        <span>Ou depuis une facture</span>
+                        <select name="factureId">
+                            <option value="">Aucune facture</option>
+                            <option th:each="vue : ${factures}" th:value="${vue.facture.id}"
+                                    th:text="${vue.facture.numeroInterne + ' — ' + vue.facture.fournisseur.raisonSociale}">Facture</option>
+                        </select>
+                    </label>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn--primary">Créer un avoir</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card table-card" th:if="${!avoirs.isEmpty()}">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>Avoir</th><th>Fournisseur</th><th>Origine</th><th>Date</th><th>Montant TTC</th><th>Statut</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="avoir : ${avoirs}">
+                            <td><a class="table-link" th:href="@{/avoirs/{id}(id=${avoir.id})}"
+                                   th:text="${avoir.numero}">AV</a></td>
+                            <td th:text="${avoir.fournisseur.raisonSociale}">Fournisseur</td>
+                            <td>
+                                <span th:if="${avoir.retourFournisseur != null}"
+                                      th:text="${'Retour ' + avoir.retourFournisseur.numero}">Retour</span>
+                                <span th:if="${avoir.factureOrigine != null}"
+                                      th:text="${'Facture ' + avoir.factureOrigine.numeroInterne}">Facture</span>
+                                <span th:if="${avoir.retourFournisseur == null and avoir.factureOrigine == null}">Libre</span>
+                            </td>
+                            <td th:text="${#temporals.format(avoir.dateAvoir, 'dd/MM/yyyy')}">Date</td>
+                            <td th:text="${#numbers.formatDecimal(avoir.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td><span class="badge" th:classappend="${avoir.statut.badgeClass}"
+                                      th:text="${avoir.statut.libelle}">Statut</span></td>
+                            <td><a th:href="@{/avoirs/{id}(id=${avoir.id})}" class="btn btn--ghost btn--sm">Détail</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card empty-state" th:if="${avoirs.isEmpty()}">
+                <h3>Aucun avoir fournisseur</h3>
+                <p>Créez un avoir depuis un retour validé ou directement depuis une facture à réduire.</p>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

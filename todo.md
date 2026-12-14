@@ -9,7 +9,3 @@ D'après les diapositives du cours (notamment la slide **Cartographie des flux**
 * Contrôle à 3 pièces comparant ligne par ligne le **BC**, la **réception acceptée** et la **facture fournisseur** (blocage en cas d'écart hors tolérance).
 * Gestion des éventuels **retours fournisseur** et **avoirs**.
 * Règlement de la facture (paiement total ou partiel) faisant passer son statut de *À payer* à *Partiellement payée* puis *Soldée*.
-
-
-
-

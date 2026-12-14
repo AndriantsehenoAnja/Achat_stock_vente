@@ -152,6 +152,65 @@ dépôt de stock, le lot, la péremption et le motif de refus éventuel.
 Cycle de vie : `BROUILLON -> VALIDEE`. La migration V5 fournit un dépôt de stock
 et un dépôt de quarantaine de démonstration si ces codes n'existent pas encore.
 
+### Interface web de facturation, rapprochement et paiement
+
+La Finance crée une facture fournisseur à partir d'un BC ayant au moins une
+réception validée. Les lignes facturables sont préremplies avec les quantités
+acceptées et les prix du BC, puis comparées ligne par ligne :
+
+- quantité facturée vs quantité acceptée, prix facturé vs prix du BC ;
+- tolérances `tolerance_qte_pct` et `tolerance_prix_pct` du fournisseur ;
+- statut de ligne `CONFORME`, `ECART_TOLERE` ou `ECART_BLOQUE` ; le pire écart
+  de la facture la place en `BLOQUEE_ECART` ;
+- une facture bloquée ne peut être payée qu'après une exception motivée du
+  Directeur (`EXCEPTION_AUTORISEE`) ;
+- une facture validée devient payable, avec un statut de règlement recalculé
+  après chaque paiement ou imputation d'avoir.
+
+Un paiement peut couvrir plusieurs factures du même fournisseur. Le montant
+total versé doit égaler la somme des affectations, dans la limite du solde de
+chaque facture. Un paiement affecté ne peut pas être annulé.
+
+| Écran | URL | Rôles concernés |
+|---|---|---|
+| Liste des factures | `/factures` | tous |
+| Préparer une facture | `/factures/nouveau?bonCommandeId={id}` | Finance |
+| Détail et rapprochement | `/factures/{id}` | tous |
+| Modifier / supprimer | `GET/POST /factures/{id}/modifier`, `POST /factures/{id}/supprimer` | Finance |
+| Valider une facture | `POST /factures/{id}/valider` | Finance |
+| Autoriser une exception | `POST /factures/{id}/exception` | Directeur |
+| Liste des paiements | `/paiements` | tous |
+| Nouveau paiement | `/paiements/nouveau?factureId={id}` | Finance |
+| Détail / annulation | `/paiements/{id}`, `POST /paiements/{id}/annuler` | tous / Finance |
+
+Cycle de vie : `EN_CONTROLE -> VALIDEE` ou `EN_CONTROLE -> BLOQUEE_ECART ->
+EXCEPTION_AUTORISEE`, puis `A_PAYER -> PARTIELLEMENT_PAYEE -> SOLDEE`.
+
+### Interface web des retours et avoirs
+
+Le Magasinier prépare un retour depuis une réception validée. Les quantités
+retournables correspondent aux quantités acceptées, diminuées des retours déjà
+validés sur le BC. La validation crée des mouvements `RETOUR_FOURNISSEUR`
+(négatifs) et met à jour `quantite_retournee` sur les lignes du BC.
+
+La Finance crée ensuite un avoir depuis un retour validé, une facture ou un
+fournisseur. Un avoir lié à une facture est imputé immédiatement et réduit son
+solde ; un avoir libre reste `DISPONIBLE` jusqu'à son imputation. Un avoir
+`IMPUTE` ou `DISPONIBLE` peut être annulé, ce qui retire son effet sur la
+facture.
+
+| Écran | URL | Rôles concernés |
+|---|---|---|
+| Liste des retours | `/retours` | tous |
+| Préparer un retour | `/retours/nouveau?receptionId={id}` | Magasinier |
+| Détail / modification / validation | `/retours/{id}`, `GET/POST /retours/{id}/modifier`, `POST /retours/{id}/valider` | tous / Magasinier |
+| Liste des avoirs | `/avoirs` | tous |
+| Créer un avoir | `/avoirs/nouveau?retourId={id}` ou `?factureId={id}` | Finance |
+| Détail / imputation / annulation | `/avoirs/{id}`, `POST /avoirs/{id}/imputer`, `POST /avoirs/{id}/annuler` | tous / Finance |
+
+Cycle de vie d'un retour : `BROUILLON -> VALIDE`. Cycle de vie d'un avoir :
+`DISPONIBLE -> IMPUTE` ou `DISPONIBLE/IMPUTE -> ANNULE`.
+
 ### Tables principales
 
 | Domaine | Tables |

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nouveau paiement fournisseur')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('paiements')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Nouveau paiement', 'Affectez un règlement aux factures validées du fournisseur')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <a th:href="@{/paiements}" class="back-link">Retour aux paiements</a>
+                    <h2>Enregistrer un paiement</h2>
+                    <p class="page-head-sub">Le montant total versé doit correspondre à la somme des montants affectés aux factures.</p>
+                </div>
+                <span class="badge badge--draft">Nouveau</span>
+            </div>
+
+            <div class="form-global-error" th:if="${erreur != null}" th:text="${erreur}">Erreur</div>
+
+            <div class="banner banner--info" th:if="${factures.isEmpty()}">
+                <strong>Aucune facture payable</strong>
+                <p>Seules les factures validées dont le solde reste positif peuvent être réglées.</p>
+            </div>
+
+            <form th:action="@{/paiements}" method="post" th:object="${form}" class="da-form">
+                <input type="hidden" th:field="*{fournisseurId}">
+
+                <section class="card form-card">
+                    <div class="form-grid form-grid--2">
+                        <label class="field">
+                            <span>Date de paiement <em>*</em></span>
+                            <input type="date" th:field="*{datePaiement}" required>
+                        </label>
+                        <label class="field">
+                            <span>Mode de paiement <em>*</em></span>
+                            <select th:field="*{modePaiement}" required>
+                                <option th:each="mode : ${modes}" th:value="${mode}" th:text="${mode.libelle}">Mode</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>Référence bancaire</span>
+                            <input type="text" th:field="*{referenceBancaire}" maxlength="100"
+                                   placeholder="Ex. VIR-2026-0042">
+                        </label>
+                        <label class="field">
+                            <span>Montant total versé (Ar) <em>*</em></span>
+                            <input type="number" min="0" step="0.01" th:field="*{montantTotalVerse}"
+                                   id="montantTotalVerse" readonly>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="card table-card" th:if="${!factures.isEmpty()}">
+                    <div class="section-head">
+                        <div>
+                            <h3>Factures à régler</h3>
+                            <p>Saisissez le montant affecté à chaque facture. Laissez 0 pour ignorer une facture.</p>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn--ghost btn--sm" id="toutSolder">Tout solder</button>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th>Facture</th>
+                                <th>Fournisseur</th>
+                                <th>Échéance</th>
+                                <th>Solde</th>
+                                <th>Montant affecté (Ar)</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="affectation, iter : ${form.affectations}"
+                                th:with="vue=${facturesParId.get(affectation.factureId)}, f=${vue.facture}">
+                                <td>
+                                    <input type="hidden" th:field="*{affectations[__${iter.index}__].factureId}">
+                                    <a class="table-link" th:href="@{/factures/{id}(id=${f.id})}"
+                                       th:text="${f.numeroInterne}">FF</a><br>
+                                    <small th:text="${f.numeroFactureFournisseur}">N° fournisseur</small>
+                                </td>
+                                <td th:text="${f.fournisseur.raisonSociale}">Fournisseur</td>
+                                <td>
+                                    <span th:text="${#temporals.format(f.dateEcheance, 'dd/MM/yyyy')}">Date</span>
+                                    <span class="badge badge--rejected" th:if="${vue.enRetard}">En retard</span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(vue.solde, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                                <td>
+                                    <input type="number" min="0" step="0.01"
+                                           th:field="*{affectations[__${iter.index}__].montantAffecte}"
+                                           class="montant-affecte"
+                                           th:attr="data-solde=${vue.solde}"
+                                           aria-label="Montant affecté">
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <div class="form-actions">
+                    <a th:href="@{/paiements}" class="btn btn--ghost">Annuler</a>
+                    <button type="submit" class="btn btn--primary" th:disabled="${factures.isEmpty()}">
+                        Enregistrer le paiement
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+<script>
+    (function () {
+        'use strict';
+        const lignes = Array.from(document.querySelectorAll('.montant-affecte'));
+        const total = document.getElementById('montantTotalVerse');
+
+        function arrondi(valeur) {
+            return Math.round((valeur + Number.EPSILON) * 100) / 100;
+        }
+
+        function recalculer() {
+            if (!total) return;
+            const somme = lignes.reduce(function (acc, input) {
+                const valeur = parseFloat(input.value);
+                return acc + (isNaN(valeur) ? 0 : Math.max(0, valeur));
+            }, 0);
+            total.value = arrondi(somme).toFixed(2);
+        }
+
+        lignes.forEach(function (input) {
+            input.addEventListener('input', recalculer);
+        });
+
+        const solder = document.getElementById('toutSolder');
+        if (solder) {
+            solder.addEventListener('click', function () {
+                lignes.forEach(function (input) {
+                    input.value = (input.dataset.solde || '0');
+                });
+                recalculer();
+            });
+        }
+
+        recalculer();
+    })();
+</script>
+</body>
+</html>

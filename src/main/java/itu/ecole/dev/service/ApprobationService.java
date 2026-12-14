@@ -43,8 +43,8 @@ public class ApprobationService {
     private final DemandeAchatRepository demandeAchatRepository;
 
     public ApprobationService(ApprovalRuleRepository approvalRuleRepository,
-                              ApprovalStepRepository approvalStepRepository,
-                              DemandeAchatRepository demandeAchatRepository) {
+            ApprovalStepRepository approvalStepRepository,
+            DemandeAchatRepository demandeAchatRepository) {
         this.approvalRuleRepository = approvalRuleRepository;
         this.approvalStepRepository = approvalStepRepository;
         this.demandeAchatRepository = demandeAchatRepository;
@@ -293,7 +293,7 @@ public class ApprobationService {
     }
 
     public List<ApprobationView> actionsAttendues(List<ApprobationView> demandes,
-                                                  Utilisateur utilisateur) {
+            Utilisateur utilisateur) {
         boolean finance = estFinance(utilisateur);
         return demandes.stream()
                 .filter(demande -> demande.isActionnable()

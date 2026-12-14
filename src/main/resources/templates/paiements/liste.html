@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Paiements fournisseurs')}"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('paiements')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Paiements fournisseurs', 'Réglez les factures validées par un ou plusieurs paiements')}"></header>
+        <main class="page">
+            <div th:replace="~{fragments/layout :: alertes}"></div>
+
+            <div class="page-head">
+                <div>
+                    <p class="eyebrow">Finance · Règlements</p>
+                    <h2>Paiements fournisseurs</h2>
+                    <p class="page-head-sub">Un règlement peut couvrir plusieurs factures du même fournisseur. Le solde et le statut de chaque facture sont recalculés.</p>
+                </div>
+                <div class="form-actions" th:if="${currentUser.role.name() == 'FINANCE'}">
+                    <a th:href="@{/paiements/nouveau}" class="btn btn--primary">Nouveau paiement</a>
+                </div>
+            </div>
+
+            <section class="stats-grid">
+                <div class="stat-card stat-card--total">
+                    <span class="stat-label">Paiements</span>
+                    <strong class="stat-value" th:text="${stats.total}">0</strong>
+                    <span class="stat-caption">Tous règlements confondus</span>
+                </div>
+                <div class="stat-card stat-card--approved">
+                    <span class="stat-label">Validés</span>
+                    <strong class="stat-value" th:text="${stats.valides}">0</strong>
+                    <span class="stat-caption">Affectés aux factures</span>
+                </div>
+                <div class="stat-card stat-card--rejected">
+                    <span class="stat-label">Annulés</span>
+                    <strong class="stat-value" th:text="${stats.annules}">0</strong>
+                    <span class="stat-caption">Sans impact sur les soldes</span>
+                </div>
+                <div class="stat-card stat-card--pending">
+                    <span class="stat-label">Montant versé</span>
+                    <strong class="stat-value"
+                            th:text="${#numbers.formatDecimal(stats.montantVerse, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong>
+                    <span class="stat-caption" th:text="${facturesPayables.size() + ' facture(s) encore payable(s)'}">Payables</span>
+                </div>
+            </section>
+
+            <section class="card table-card" th:if="${!facturesPayables.isEmpty()}">
+                <div class="section-head">
+                    <div>
+                        <h3>Factures à régler</h3>
+                        <p>Les factures validées dont le solde reste positif sont disponibles au paiement.</p>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>Facture</th><th>Fournisseur</th><th>Échéance</th><th>Montant TTC</th><th>Déjà réglé</th><th>Solde</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="vue : ${facturesPayables}" th:with="f=${vue.facture}">
+                            <td><a class="table-link" th:href="@{/factures/{id}(id=${f.id})}" th:text="${f.numeroInterne}">FF</a></td>
+                            <td th:text="${f.fournisseur.raisonSociale}">Fournisseur</td>
+                            <td>
+                                <span th:text="${#temporals.format(f.dateEcheance, 'dd/MM/yyyy')}">Date</span>
+                                <span class="badge badge--rejected" th:if="${vue.enRetard}">En retard</span>
+                            </td>
+                            <td th:text="${#numbers.formatDecimal(f.montantTtc, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td th:text="${#numbers.formatDecimal(vue.montantPaye, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td><strong th:text="${#numbers.formatDecimal(vue.solde, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></td>
+                            <td>
+                                <a th:href="@{/paiements/nouveau(factureId=${f.id})}" class="btn btn--ghost btn--sm"
+                                   th:if="${currentUser.role.name() == 'FINANCE'}">Payer</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card table-card" th:if="${!paiements.isEmpty()}">
+                <div class="section-head">
+                    <div>
+                        <h3>Historique des règlements</h3>
+                        <p>Les paiements annulés restent visibles pour la piste d'audit.</p>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>Règlement</th><th>Fournisseur</th><th>Date</th><th>Mode</th><th>Montant versé</th><th>Enregistré par</th><th>Statut</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="paiement : ${paiements}">
+                            <td><a class="table-link" th:href="@{/paiements/{id}(id=${paiement.id})}"
+                                   th:text="${paiement.numeroReglement}">PA</a></td>
+                            <td th:text="${paiement.fournisseur.raisonSociale}">Fournisseur</td>
+                            <td th:text="${#temporals.format(paiement.datePaiement, 'dd/MM/yyyy')}">Date</td>
+                            <td th:text="${paiement.modePaiement.libelle}">Mode</td>
+                            <td th:text="${#numbers.formatDecimal(paiement.montantTotalVerse, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</td>
+                            <td th:text="${paiement.utilisateur.nom}">Utilisateur</td>
+                            <td><span class="badge"
+                                      th:classappend="${paiement.statut.name() == 'VALIDE'} ? 'badge--approved' : 'badge--neutral'"
+                                      th:text="${paiement.statut.name() == 'VALIDE' ? 'Validé' : 'Annulé'}">Validé</span></td>
+                            <td><a th:href="@{/paiements/{id}(id=${paiement.id})}" class="btn btn--ghost btn--sm">Détail</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card empty-state" th:if="${paiements.isEmpty()}">
+                <h3>Aucun paiement enregistré</h3>
+                <p>Validez une facture fournisseur pour pouvoir la régler, en totalité ou partiellement.</p>
+            </section>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

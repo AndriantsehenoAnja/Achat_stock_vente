@@ -22,6 +22,10 @@ public class RetourFournisseurLigne {
     @JoinColumn(name = "retour_id", nullable = false)
     private RetourFournisseur retourFournisseur;
 
+    @ManyToOne
+    @JoinColumn(name = "bon_commande_ligne_id")
+    private BonCommandeLigne bonCommandeLigne;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "article_id", nullable = false)
     private Article article;
@@ -50,6 +54,14 @@ public class RetourFournisseurLigne {
 
     public void setRetourFournisseur(RetourFournisseur retourFournisseur) {
         this.retourFournisseur = retourFournisseur;
+    }
+
+    public BonCommandeLigne getBonCommandeLigne() {
+        return bonCommandeLigne;
+    }
+
+    public void setBonCommandeLigne(BonCommandeLigne bonCommandeLigne) {
+        this.bonCommandeLigne = bonCommandeLigne;
     }
 
     public Article getArticle() {

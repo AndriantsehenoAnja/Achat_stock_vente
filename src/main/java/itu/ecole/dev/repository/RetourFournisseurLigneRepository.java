@@ -9,4 +9,6 @@ import java.util.List;
 public interface RetourFournisseurLigneRepository extends JpaRepository<RetourFournisseurLigne, Integer> {
 
     List<RetourFournisseurLigne> findByRetourFournisseurId(Integer retourFournisseurId);
+
+    void deleteByRetourFournisseurId(Integer retourFournisseurId);
 }

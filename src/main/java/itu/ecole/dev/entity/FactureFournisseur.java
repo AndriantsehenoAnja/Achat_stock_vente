@@ -17,6 +17,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,6 +74,13 @@ public class FactureFournisseur {
 
     @Column(name = "motif_blocage_ou_exception", columnDefinition = "TEXT")
     private String motifBlocageOuException;
+
+    @Column(name = "date_validation")
+    private OffsetDateTime dateValidation;
+
+    @ManyToOne
+    @JoinColumn(name = "validee_par_id")
+    private Utilisateur valideePar;
 
     @OneToMany(mappedBy = "factureFournisseur", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<FactureFournisseurLigne> lignes = new ArrayList<>();
@@ -196,6 +204,31 @@ public class FactureFournisseur {
 
     public void setMotifBlocageOuException(String motifBlocageOuException) {
         this.motifBlocageOuException = motifBlocageOuException;
+    }
+
+    public OffsetDateTime getDateValidation() {
+        return dateValidation;
+    }
+
+    public void setDateValidation(OffsetDateTime dateValidation) {
+        this.dateValidation = dateValidation;
+    }
+
+    public Utilisateur getValideePar() {
+        return valideePar;
+    }
+
+    public void setValideePar(Utilisateur valideePar) {
+        this.valideePar = valideePar;
+    }
+
+    public boolean isPayable() {
+        return statutValidation != null && statutValidation.isPayable();
+    }
+
+    public BigDecimal getSoldeDu() {
+        if (montantTtc == null) return BigDecimal.ZERO;
+        return montantTtc.subtract(montantRegle == null ? BigDecimal.ZERO : montantRegle);
     }
 
     public List<FactureFournisseurLigne> getLignes() {
