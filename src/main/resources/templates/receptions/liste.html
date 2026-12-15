@@ -13,7 +13,7 @@
                     <p class="page-head-sub">Les quantités acceptées entrent en stock à la validation. Les refusées sont isolées en quarantaine.</p></div>
             </div>
 
-            <section class="card filter-card" th:if="${!bonsCommande.isEmpty() and currentUser.role.name() == 'MAGASINIER'}">
+            <section class="card filter-card" th:if="${!bonsCommande.isEmpty() and (currentUser.role.name() == 'MAGASINIER' or currentUser.role.name() == 'DIRECTEUR')}">
                 <form th:action="@{/receptions/nouveau}" method="get" class="filters">
                     <label class="field field--inline field--search"><span>Créer une réception depuis un bon de commande</span>
                         <select name="bonCommandeId" required>

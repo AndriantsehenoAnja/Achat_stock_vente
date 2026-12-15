@@ -151,7 +151,8 @@ public class DemandeAchatService {
 
     @Transactional
     public DemandeAchat creer(Utilisateur demandeur, DemandeAchatForm form) {
-        if (demandeur == null || demandeur.getRole() != RoleUtilisateur.DEMANDEUR) {
+        if (demandeur == null || (demandeur.getRole() != RoleUtilisateur.DEMANDEUR
+                && demandeur.getRole() != RoleUtilisateur.DIRECTEUR)) {
             throw new BusinessException("Seul le rôle Demandeur peut créer une demande d'achat.");
         }
         List<LigneValidee> lignes = validerFormulaire(form);
@@ -230,7 +231,8 @@ public class DemandeAchatService {
 
     @Transactional
     public DemandeAchat verifierBudget(Integer id, Utilisateur finance) {
-        if (finance == null || finance.getRole() != RoleUtilisateur.FINANCE) {
+        if (finance == null || (finance.getRole() != RoleUtilisateur.FINANCE
+                && finance.getRole() != RoleUtilisateur.DIRECTEUR)) {
             throw new BusinessException("Seul le service Finance peut vérifier la disponibilité budgétaire.");
         }
 
@@ -318,20 +320,21 @@ public class DemandeAchatService {
     // ------------------------------------------------------------------
 
     public boolean peutModifier(DemandeAchat demande, Utilisateur utilisateur) {
-        return demande.isModifiable() && demande.isCreePar(utilisateur);
+        return demande.isModifiable() && (demande.isCreePar(utilisateur) || estDirecteur(utilisateur));
     }
 
     public boolean peutSupprimer(DemandeAchat demande, Utilisateur utilisateur) {
-        return demande.isModifiable() && demande.isCreePar(utilisateur);
+        return demande.isModifiable() && (demande.isCreePar(utilisateur) || estDirecteur(utilisateur));
     }
 
     public boolean peutSoumettre(DemandeAchat demande, Utilisateur utilisateur) {
-        return demande.isSoumissible() && demande.isCreePar(utilisateur);
+        return demande.isSoumissible() && (demande.isCreePar(utilisateur) || estDirecteur(utilisateur));
     }
 
     public boolean peutVerifierBudget(DemandeAchat demande, Utilisateur utilisateur) {
         return utilisateur != null
-                && utilisateur.getRole() == RoleUtilisateur.FINANCE
+                && (utilisateur.getRole() == RoleUtilisateur.FINANCE
+                    || utilisateur.getRole() == RoleUtilisateur.DIRECTEUR)
                 && demande.getStatut() == StatutDemandeAchat.SOUMIS
                 && !demande.isBudgetVerifie();
     }
@@ -594,9 +597,13 @@ public class DemandeAchatService {
     }
 
     private void verifierCreateur(DemandeAchat demande, Utilisateur utilisateur, String action) {
-        if (!demande.isCreePar(utilisateur)) {
+        if (!demande.isCreePar(utilisateur) && !estDirecteur(utilisateur)) {
             throw new BusinessException("Seul le demandeur peut " + action + " cette demande.");
         }
+    }
+
+    private boolean estDirecteur(Utilisateur utilisateur) {
+        return utilisateur != null && utilisateur.getRole() == RoleUtilisateur.DIRECTEUR;
     }
 
     // ------------------------------------------------------------------

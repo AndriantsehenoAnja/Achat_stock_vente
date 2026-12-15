@@ -15,7 +15,7 @@
                     <h2>Paiements fournisseurs</h2>
                     <p class="page-head-sub">Un règlement peut couvrir plusieurs factures du même fournisseur. Le solde et le statut de chaque facture sont recalculés.</p>
                 </div>
-                <div class="form-actions" th:if="${currentUser.role.name() == 'FINANCE'}">
+                <div class="form-actions" th:if="${currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR'}">
                     <a th:href="@{/paiements/nouveau}" class="btn btn--primary">Nouveau paiement</a>
                 </div>
             </div>
@@ -69,7 +69,7 @@
                             <td><strong th:text="${#numbers.formatDecimal(vue.solde, 1, 'WHITESPACE', 2, 'COMMA') + ' Ar'}">0 Ar</strong></td>
                             <td>
                                 <a th:href="@{/paiements/nouveau(factureId=${f.id})}" class="btn btn--ghost btn--sm"
-                                   th:if="${currentUser.role.name() == 'FINANCE'}">Payer</a>
+                                   th:if="${currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR'}">Payer</a>
                             </td>
                         </tr>
                         </tbody>

@@ -41,7 +41,7 @@
                 </div>
             </section>
 
-            <section class="card filter-card" th:if="${currentUser.role.name() == 'FINANCE'}">
+            <section class="card filter-card" th:if="${currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR'}">
                 <form th:action="@{/avoirs/nouveau}" method="get" class="filters">
                     <label class="field field--inline">
                         <span>Depuis un retour validé</span>

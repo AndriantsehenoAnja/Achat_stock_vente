@@ -41,7 +41,7 @@
             </section>
 
             <section class="card filter-card"
-                     th:if="${currentUser.role.name() == 'MAGASINIER' and !receptions.isEmpty()}">
+                     th:if="${(currentUser.role.name() == 'MAGASINIER' or currentUser.role.name() == 'DIRECTEUR') and !receptions.isEmpty()}">
                 <form th:action="@{/retours/nouveau}" method="get" class="filters">
                     <label class="field field--inline field--search">
                         <span>Créer un retour depuis une réception validée</span>

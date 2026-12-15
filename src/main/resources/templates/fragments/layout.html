@@ -47,7 +47,7 @@
             <span class="nav-pill">WF</span>
         </a>
 
-        <a th:if="${currentUser.role.name() == 'ACHETEUR'}" th:href="@{/consultations}" class="nav-link"
+        <a th:if="${currentUser.role.name() == 'ACHETEUR' or currentUser.role.name() == 'DIRECTEUR'}" th:href="@{/consultations}" class="nav-link"
            th:classappend="${actif == 'consultations'} ? 'is-active' : ''">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M5 5.5h14M5 9.5h14M7 13.5h10M9 17.5h6" stroke="currentColor" stroke-width="1.6"/>
@@ -56,7 +56,7 @@
             <span class="nav-pill">CF</span>
         </a>
 
-        <a th:if="${currentUser.role.name() == 'ACHETEUR'}" th:href="@{/bons-commande}" class="nav-link"
+        <a th:if="${currentUser.role.name() == 'ACHETEUR' or currentUser.role.name() == 'DIRECTEUR'}" th:href="@{/bons-commande}" class="nav-link"
            th:classappend="${actif == 'bons-commande'} ? 'is-active' : ''">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M5 4.5h14v15H5zM8 8h8M8 11.5h8M8 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -65,7 +65,7 @@
             <span class="nav-pill">BC</span>
         </a>
 
-        <a th:if="${currentUser.role.name() == 'MAGASINIER'}" th:href="@{/receptions}" class="nav-link"
+        <a th:if="${currentUser.role.name() == 'MAGASINIER' or currentUser.role.name() == 'DIRECTEUR'}" th:href="@{/receptions}" class="nav-link"
            th:classappend="${actif == 'receptions'} ? 'is-active' : ''">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M3.5 7h17v13h-17zM7 7V4h10v3M7 12h4M7 16h7M17 12l1.5 1.5L21 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -93,7 +93,7 @@
             <span class="nav-pill nav-pill--soon">À venir</span>
         </a>
 
-        <a th:if="${currentUser.role.name() == 'FINANCE'}" th:href="@{/factures}" class="nav-link"
+        <a th:if="${currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR'}" th:href="@{/factures}" class="nav-link"
            th:classappend="${actif == 'factures'} ? 'is-active' : ''">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M6 3.8h12v16.4l-3-1.8-3 1.8-3-1.8-3 1.8V3.8Z" stroke="currentColor" stroke-width="1.6"/>
@@ -103,7 +103,7 @@
             <span class="nav-pill">FF</span>
         </a>
 
-        <a th:if="${currentUser.role.name() == 'FINANCE'}" th:href="@{/paiements}" class="nav-link"
+        <a th:if="${currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR'}" th:href="@{/paiements}" class="nav-link"
            th:classappend="${actif == 'paiements'} ? 'is-active' : ''">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M3.5 7.5h17v11h-17v-11Z" stroke="currentColor" stroke-width="1.6"/>
@@ -113,7 +113,7 @@
             <span class="nav-pill">PA</span>
         </a>
 
-        <a th:if="${currentUser.role.name() == 'MAGASINIER'}" th:href="@{/retours}" class="nav-link"
+        <a th:if="${currentUser.role.name() == 'MAGASINIER' or currentUser.role.name() == 'DIRECTEUR'}" th:href="@{/retours}" class="nav-link"
            th:classappend="${actif == 'retours'} ? 'is-active' : ''">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M9 7H5v4M5 11a7 7 0 1 1 2 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -123,7 +123,7 @@
             <span class="nav-pill">RET</span>
         </a>
 
-        <a th:if="${currentUser.role.name() == 'FINANCE'}" th:href="@{/avoirs}" class="nav-link"
+        <a th:if="${currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR'}" th:href="@{/avoirs}" class="nav-link"
            th:classappend="${actif == 'avoirs'} ? 'is-active' : ''">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M5 4.5h14v15H5zM8 8h8M8 11.5h8M8 15h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>

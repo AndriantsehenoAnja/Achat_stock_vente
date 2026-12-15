@@ -96,7 +96,7 @@
                 <strong>Retour validé</strong>
                 <p>Le stock a été diminué. Un avoir fournisseur peut être créé depuis ce retour pour réduire la facture correspondante.</p>
                 <a th:href="@{/avoirs/nouveau(retourId=${retour.id})}" class="btn btn--secondary btn--sm"
-                   th:if="${currentUser.role.name() == 'FINANCE'}">Créer l'avoir associé</a>
+                   th:if="${currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR'}">Créer l'avoir associé</a>
             </div>
             <div class="banner banner--warning" th:if="${retour.statut.name() == 'ANNULE'}">
                 <strong>Retour annulé</strong>

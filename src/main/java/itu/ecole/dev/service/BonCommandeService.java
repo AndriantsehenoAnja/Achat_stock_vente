@@ -206,7 +206,8 @@ public class BonCommandeService {
     }
 
     private boolean estAcheteur(Utilisateur user) {
-        return user != null && user.getRole() == RoleUtilisateur.ACHETEUR;
+        return user != null && (user.getRole() == RoleUtilisateur.ACHETEUR
+                || user.getRole() == RoleUtilisateur.DIRECTEUR);
     }
 
     private void verifierAcheteur(Utilisateur user) {

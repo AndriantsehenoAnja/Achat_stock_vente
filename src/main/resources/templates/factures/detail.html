@@ -137,7 +137,7 @@
                                 <p>Les règlements partiels et totaux mettent à jour le statut de la facture.</p>
                             </div>
                             <a th:href="@{/paiements/nouveau(factureId=${facture.id})}" class="btn btn--secondary"
-                               th:if="${vue.payable and currentUser.role.name() == 'FINANCE'}">Enregistrer un paiement</a>
+                               th:if="${vue.payable and (currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR')}">Enregistrer un paiement</a>
                         </div>
                         <div class="table-scroll" th:if="${!paiements.isEmpty()}">
                             <table class="data-table">
@@ -173,7 +173,7 @@
                                 <p>Un avoir réduit le solde de la facture sans mouvement bancaire.</p>
                             </div>
                             <a th:href="@{/avoirs/nouveau(factureId=${facture.id})}" class="btn btn--secondary"
-                               th:if="${vue.payable and currentUser.role.name() == 'FINANCE'}">Créer un avoir</a>
+                               th:if="${vue.payable and (currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR')}">Créer un avoir</a>
                         </div>
                         <div class="table-scroll" th:if="${!avoirs.isEmpty()}">
                             <table class="data-table">

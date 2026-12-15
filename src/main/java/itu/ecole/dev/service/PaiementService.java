@@ -257,7 +257,8 @@ public class PaiementService {
     }
 
     private boolean estFinance(Utilisateur utilisateur) {
-        return utilisateur != null && utilisateur.getRole() == RoleUtilisateur.FINANCE;
+        return utilisateur != null && (utilisateur.getRole() == RoleUtilisateur.FINANCE
+                || utilisateur.getRole() == RoleUtilisateur.DIRECTEUR);
     }
 
     private void verifierFinance(Utilisateur utilisateur) {

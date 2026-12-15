@@ -16,7 +16,7 @@
                 </div>
             </div>
 
-            <section class="card filter-card" th:if="${!demandesDisponibles.isEmpty() and currentUser.role.name() == 'ACHETEUR'}">
+            <section class="card filter-card" th:if="${!demandesDisponibles.isEmpty() and (currentUser.role.name() == 'ACHETEUR' or currentUser.role.name() == 'DIRECTEUR')}">
                 <form th:action="@{/bons-commande/nouveau}" method="get" class="filters">
                     <label class="field field--inline field--search">
                         <span>Créer un BC depuis une demande approuvée</span>

@@ -41,7 +41,7 @@
             </section>
 
             <section class="card filter-card"
-                     th:if="${currentUser.role.name() == 'FINANCE' and !bonsCommande.isEmpty()}">
+                     th:if="${(currentUser.role.name() == 'FINANCE' or currentUser.role.name() == 'DIRECTEUR') and !bonsCommande.isEmpty()}">
                 <form th:action="@{/factures/nouveau}" method="get" class="filters">
                     <label class="field field--inline field--search">
                         <span>Créer une facture depuis un BC réceptionné</span>

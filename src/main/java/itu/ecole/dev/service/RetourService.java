@@ -376,7 +376,8 @@ public class RetourService {
     }
 
     private boolean estMagasinier(Utilisateur utilisateur) {
-        return utilisateur != null && utilisateur.getRole() == RoleUtilisateur.MAGASINIER;
+        return utilisateur != null && (utilisateur.getRole() == RoleUtilisateur.MAGASINIER
+                || utilisateur.getRole() == RoleUtilisateur.DIRECTEUR);
     }
 
     private void verifierMagasinier(Utilisateur utilisateur) {

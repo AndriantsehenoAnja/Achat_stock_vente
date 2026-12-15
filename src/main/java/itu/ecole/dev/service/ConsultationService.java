@@ -452,7 +452,8 @@ public class ConsultationService {
     // ------------------------------------------------------------------
 
     public boolean estAcheteur(Utilisateur utilisateur) {
-        return utilisateur != null && utilisateur.getRole() == RoleUtilisateur.ACHETEUR;
+        return utilisateur != null && (utilisateur.getRole() == RoleUtilisateur.ACHETEUR
+                || utilisateur.getRole() == RoleUtilisateur.DIRECTEUR);
     }
 
     public boolean peutGerer(Consultation consultation, Utilisateur utilisateur) {
